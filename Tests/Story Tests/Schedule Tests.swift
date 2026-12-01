@@ -1,0 +1,103 @@
+import Ordinal
+import RFC_5646
+import Rational
+import Story
+import Testing
+
+@Suite
+struct `Schedule Tests` {
+    enum Theme: Hashable, Sendable {
+        case box
+        case piano
+    }
+
+    static let words = Story.Words(
+        .nl,
+        [
+            "one": "A b c. | D e f g. | H.",
+            "two": "I j k l m. | N o.",
+            "end": "P q. | Card line.",
+        ]
+    )
+
+    static func s(_ seconds: Double) -> Rational { Story.instant(seconds) }
+
+    static let voice = Story.Voice<Swift.String>([
+        "one": [s(0.5)..<s(1.6), s(1.62)..<s(3.0), s(4.1)..<s(4.6)],
+        "two": [s(6.0)..<s(8.1), s(9.0)..<s(9.9)],
+        "end": [s(11.0)..<s(11.8), nil],
+    ])
+
+    static let script = Story.Screenplay<Int, Theme>(
+        tempo: Tempo.minute(72),
+        beats: [
+            Story.Beat("one", scene: 1, theme: .box),
+            Story.Beat("two", lines: 0..<1, scene: 2, theme: .piano, mood: .quiet),
+            Story.Beat("two", lines: 1..<2, name: "two again", scene: 3, theme: .piano, continuity: .continues),
+            Story.Beat("end", scene: 4, theme: .box, ending: .rests),
+        ]
+    )
+
+    static var schedule: Story.Schedule<Int, Theme> {
+        Story.Schedule(script, words: words, voice: voice)
+    }
+
+    static func onBeat(_ instant: Rational) -> Bool {
+        let position = Self.script.tempo.position(at: instant)
+        return position == Rational(position.floor)
+    }
+
+    @Test
+    func `beats start and lines land on the tempo's beats`() {
+        for timed in Self.schedule.beats.layers {
+            #expect(Self.onBeat(timed.lifetime.lowerBound))
+            #expect(Self.onBeat(timed.lifetime.upperBound))
+        }
+        let first = Self.schedule.beats.layers[0].content.lines.layers
+        #expect(Self.onBeat(first[0].lifetime.lowerBound))
+        #expect(Self.onBeat(first[2].lifetime.lowerBound))
+    }
+
+    @Test
+    func `a line said straight after another keeps its place in the take`() {
+        let first = Self.schedule.beats.layers[0].content.lines.layers
+        #expect(first[1].lifetime.lowerBound - first[0].lifetime.lowerBound == 1.12)
+    }
+
+    @Test
+    func `a beat lasts past its last line by the tail and lines follow in order`() {
+        for timed in Self.schedule.beats.layers {
+            let ats = timed.content.lines.layers.map(\.lifetime.lowerBound)
+            #expect(ats == ats.sorted())
+            if let last = timed.content.lines.layers.last {
+                #expect(timed.lifetime.upperBound >= last.lifetime.upperBound + Story.Schedule<Int, Theme>.tail - Story.Schedule<Int, Theme>.tolerance)
+            }
+        }
+    }
+
+    @Test
+    func `a line with no voice is the beat's card`() {
+        let end = Self.schedule.beats.layers[3].content
+        #expect(end.lines.layers.count == 1)
+        #expect(end.card == [["Card", "line."]])
+    }
+
+    @Test
+    func `continued beats are one passage and its stage counts from the first`() {
+        let schedule = Self.schedule
+        #expect(schedule.passage(of: 2) == 1...2)
+        let stage = schedule.stage(2, at: .zero)
+        #expect(stage.clock.instant == schedule.beats.layers[1].duration)
+        #expect(stage.starts.count == 2)
+        #expect(schedule.stage(3, at: 1).length == nil)
+        #expect(schedule.stage(0, at: nil).clock == .still)
+    }
+
+    @Test
+    func `the voice is laid line by line without overlapping itself`() {
+        let pieces = Self.schedule.voice().sorted { $0.at < $1.at }
+        for (a, b) in zip(pieces, pieces.dropFirst()) {
+            #expect(a.at + (a.take.upperBound - a.take.lowerBound) <= b.at)
+        }
+    }
+}
