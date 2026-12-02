@@ -23,6 +23,8 @@
             case setting(Swift.String)
             /// The film is laid on its tempo, and its sound follows a read.
             case tempo
+            /// A sound file this platform cannot decode: decoding needs AVFoundation.
+            case decoding(Path)
         }
     }
 #endif

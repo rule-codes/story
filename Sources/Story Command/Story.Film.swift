@@ -50,8 +50,12 @@
             let read = try heard.flatMap { heard throws(Story.Command.Error) in try recorded(heard, words: words) }
             @Sendable func told() throws -> Story.Command.Told<Theme> {
                 guard let voice else { throw Story.Command.Error.setting("voice") }
-                let take = try Signal<Float>(decoding: voice, rate: try Rate(48000))
-                return Story.Command.Told(schedule: schedule, read: read, voice: take, tracks: tracks)
+                #if canImport(AVFoundation)
+                    let take = try Signal<Float>(decoding: voice, rate: try Rate(48000))
+                    return Story.Command.Told(schedule: schedule, read: read, voice: take, tracks: tracks)
+                #else
+                    throw Story.Command.Error.decoding(voice)
+                #endif
             }
             film.sound = { try sound.mix(try told()) }
             film.ducked = { try sound.ducked(try told()) }
@@ -170,21 +174,23 @@
             )
         }
 
-        /// The sound of a film whose music is cut from recorded tracks, `--set tracks=<file>,...`, one for each of
-        /// `themes` in order, laid by `motifs`.
-        public func sound(tracks themes: [Theme], motifs: [Theme: Story.Motif]) -> Sounding {
-            @Sendable func laid(_ told: Story.Command.Told<Theme>) throws -> [Theme: Signal<Float>] {
-                guard told.tracks.count == themes.count else { throw Story.Command.Error.setting("tracks") }
-                var laid: [Theme: Signal<Float>] = [:]
-                for (theme, track) in zip(themes, told.tracks) {
-                    laid[theme] = try Signal<Float>(decoding: track, rate: told.voice.rate)
+        #if canImport(AVFoundation)
+            /// The sound of a film whose music is cut from recorded tracks, `--set tracks=<file>,...`, one for each of
+            /// `themes` in order, laid by `motifs`.
+            public func sound(tracks themes: [Theme], motifs: [Theme: Story.Motif]) -> Sounding {
+                @Sendable func laid(_ told: Story.Command.Told<Theme>) throws -> [Theme: Signal<Float>] {
+                    guard told.tracks.count == themes.count else { throw Story.Command.Error.setting("tracks") }
+                    var laid: [Theme: Signal<Float>] = [:]
+                    for (theme, track) in zip(themes, told.tracks) {
+                        laid[theme] = try Signal<Float>(decoding: track, rate: told.voice.rate)
+                    }
+                    return laid
                 }
-                return laid
+                return Sounding(
+                    mix: { told in try told.schedule.mix(try laid(told), motifs: motifs, voice: told.voice) },
+                    ducked: { told in try told.schedule.ducking(try laid(told), motifs: motifs, voice: told.voice) }
+                )
             }
-            return Sounding(
-                mix: { told in try told.schedule.mix(try laid(told), motifs: motifs, voice: told.voice) },
-                ducked: { told in try told.schedule.ducking(try laid(told), motifs: motifs, voice: told.voice) }
-            )
-        }
+        #endif
     }
 #endif
