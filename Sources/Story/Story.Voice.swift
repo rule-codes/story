@@ -17,7 +17,9 @@ extension Story {
 extension Story.Voice {
     public static var silent: Self { Self([:]) }
 
-    /// Aligns `script` against a recognized `transcript` to locate each line's spoken span.
+    /// Aligns `script` against a recognized `transcript` to locate each line's spoken span: from its first matched
+    /// word to the end of the last heard word before the next line's first matched word, so a word heard but not
+    /// matched belongs to the line it follows; the last line runs to the end of the last heard word.
     public init(_ script: [(key: Key, lines: [[Swift.String]])], heard transcript: Transcript) {
         let text = script.map { $0.lines.map { $0.joined(separator: " ") }.joined(separator: "\n") }.joined(separator: "\n\n")
         let alignment = Transcript.Alignment(Transcript.Script(text), to: transcript)
@@ -30,6 +32,18 @@ extension Story.Voice {
             let held = spans[paragraph]?[line]
             spans[paragraph, default: [:]][line] =
                 held.map { Swift.min($0.lowerBound, span.lowerBound)..<Swift.max($0.upperBound, span.upperBound) } ?? span
+        }
+        let starts = spans.values.flatMap { $0.values.map(\.lowerBound) }.sorted()
+        for (paragraph, held) in spans {
+            for (line, span) in held {
+                let next = starts.first { $0 > span.lowerBound }
+                let ends = transcript.words.map(\.span).filter { word in
+                    word.lowerBound >= span.lowerBound && next.map { word.lowerBound < $0 } ?? true
+                }
+                let heard = Swift.max(span.upperBound, ends.map(\.upperBound).max() ?? span.upperBound)
+                let end = next.map { Swift.max(span.upperBound, Swift.min(heard, $0)) } ?? heard
+                spans[paragraph, default: [:]][line] = span.lowerBound..<end
+            }
         }
         var lines: [Key: [Range<Rational>?]] = [:]
         let spoken = script.filter { !$0.lines.allSatisfy(\.isEmpty) }

@@ -8,6 +8,7 @@
     public import Signal
     public import Sound
     public import Story
+    import Threefry
 
     extension Story.Schedule {
         public static var under: Signal<Float>.Decibel { Signal<Float>.Decibel(-4) }
@@ -16,6 +17,10 @@
         public static var ceiling: Signal<Float>.Decibel { Signal<Float>.Decibel(-1) }
         public static var speech: ITU.R.BS.`1770`.Loudness { ITU.R.BS.`1770`.Loudness(-19) }
         public static var peak: Signal<Float>.Decibel { Signal<Float>.Decibel(-2) }
+        /// How quiet the room's tone under a played film is, against full scale.
+        public static var room: Signal<Float>.Decibel { Signal<Float>.Decibel(-58) }
+        /// How long a played film's whole sound takes to fall to silence at its end, in seconds.
+        public static var fade: Rational { 1.5 }
 
         /// Mixes themed music `tracks` under narration `take` according to `motifs`, the whole brought to
         /// `loudness` below a true peak of -1 dB.
@@ -98,13 +103,16 @@
 
         /// The film's sound from a score that is played, not cut from tracks: `music` ducked under the narration
         /// `take` laid by its lines, `effects` beside it, the voice brought to `speech` and the whole to
-        /// `loudness`, as long as the film.
+        /// `loudness`, over a room's tone at `room` and falling to silence over its last `fade` seconds, as long as
+        /// the film.
         public func mix(
             music: Signal<Float>,
             effects: Signal<Float>,
             voice take: Signal<Float>,
             speech: ITU.R.BS.`1770`.Loudness = Self.speech,
-            loudness: ITU.R.BS.`1770`.Loudness = Self.loudness
+            loudness: ITU.R.BS.`1770`.Loudness = Self.loudness,
+            room: Signal<Float>.Decibel? = Self.room,
+            fade: Rational = Self.fade
         ) throws(Error) -> Signal<Float> {
             let laid: Signal<Float>
             do throws(Signal<Float>.Error) {
@@ -112,22 +120,31 @@
             } catch {
                 throw .signal(error)
             }
-            return try mix(music: music, effects: effects, said: laid, speech: speech, loudness: loudness)
+            return try mix(music: music, effects: effects, said: laid, speech: speech, loudness: loudness, room: room, fade: fade)
         }
 
         /// The film's sound from a played score and a voice already laid on the film, `said`, as long as the film:
-        /// the music ducked under the voice, the effects beside it, the voice brought to `speech` and the whole to
-        /// `loudness`.
+        /// the music ducked under the voice and the effects less, the voice brought to `speech` and the whole to
+        /// `loudness`; then a room's tone at `room` laid under it all, none for nil, the same on every run, and the
+        /// whole falling to silence over its last `fade` seconds.
         public func mix(
             music: Signal<Float>,
             effects: Signal<Float>,
             said laid: Signal<Float>,
             speech: ITU.R.BS.`1770`.Loudness = Self.speech,
-            loudness: ITU.R.BS.`1770`.Loudness = Self.loudness
+            loudness: ITU.R.BS.`1770`.Loudness = Self.loudness,
+            room: Signal<Float>.Decibel? = Self.room,
+            fade: Rational = Self.fade
         ) throws(Error) -> Signal<Float> {
-            try Self.lifted { () throws(ITU.R.BS.`1770`.Error) in
-                try Signal<Float>.Mix(depth: Self.ducking)
-                    .mixed(music: music, effects: effects, voice: laid, speech: speech, peak: Self.peak, loudness: loudness, ceiling: Self.ceiling)
+            let mix = Signal<Float>.Mix(depth: Self.ducking, room: room.map { Signal<Float>.Room(level: $0) })
+            let whole = try Self.lifted { () throws(ITU.R.BS.`1770`.Error) in
+                try mix.mixed(music: music, effects: effects, voice: laid, speech: speech, peak: Self.peak, loudness: loudness, ceiling: Self.ceiling)
+            }
+            var generator = Threefry.Generator(key: Threefry.Key(seed: 58))
+            do throws(Signal<Float>.Error) {
+                return try mix.roomed(whole, using: &generator).faded(in: 0, out: Cardinal(Self.ticks(fade, rate: whole.rate)))
+            } catch {
+                throw .signal(error)
             }
         }
 

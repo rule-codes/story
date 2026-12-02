@@ -47,6 +47,45 @@
             #expect(try schedule.spoken(take).count == music.count)
         }
 
+        /// A played score, a voice and no effects for the schedule's film, at `rate`.
+        static func played(_ rate: Rate) throws -> (music: Signal<Float>, effects: Signal<Float>, take: Signal<Float>) {
+            let length = `Schedule Tests`.schedule.length
+            let count = rate.nearest(to: length).clamped(UInt.self)
+            var bus = Signal<Float>.Bus(rate: rate, count: Cardinal(count))
+            bus.lay(try Self.tone(rate, seconds: Story.seconds(length), every: 40), at: 0, gain: 0.5)
+            let effects = Signal<Float>.Bus(rate: rate, count: Cardinal(count)).signal()
+            return (bus.signal(), effects, try Self.tone(rate, seconds: 12, every: 64))
+        }
+
+        static func rootMeanSquare(_ samples: ArraySlice<Float>) -> Float {
+            (samples.reduce(0) { $0 + $1 * $1 } / Float(Swift.max(samples.count, 1))).squareRoot()
+        }
+
+        @Test
+        func `a played film's whole sound falls to silence over its last second and a half`() throws {
+            let rate = try Rate(16000)
+            let played = try Self.played(rate)
+            let mix = try `Schedule Tests`.schedule.mix(music: played.music, effects: played.effects, voice: played.take, room: nil)
+            #expect(Story.Schedule<Int, `Schedule Tests`.Theme>.fade == 1.5)
+            let left = mix.channel(0)
+            let end = left.count
+            #expect(abs(left[end - 1]) < 1e-4)
+            #expect(Self.rootMeanSquare(left[(end - 800)..<end]) < 0.1 * Self.rootMeanSquare(left[(end - 32_800)..<(end - 32_000)]))
+        }
+
+        @Test
+        func `a played film lies over a room's quiet tone, the same on every run`() throws {
+            let rate = try Rate(16000)
+            let played = try Self.played(rate)
+            let schedule = `Schedule Tests`.schedule
+            let bare = try schedule.mix(music: played.music, effects: played.effects, voice: played.take, room: nil, fade: 0)
+            let roomed = try schedule.mix(music: played.music, effects: played.effects, voice: played.take, fade: 0)
+            #expect(roomed == (try schedule.mix(music: played.music, effects: played.effects, voice: played.take, fade: 0)))
+            let tone = zip(roomed.samples, bare.samples).map { $0 - $1 }
+            let level = Self.rootMeanSquare(tone[...])
+            #expect(abs(level / Story.Schedule<Int, `Schedule Tests`.Theme>.room.amplitude - 1) < 0.01)
+        }
+
         @Test
         func `music cut from tracks is mixed under the voice and brought to the loudness asked`() throws {
             let rate = try Rate(16000)

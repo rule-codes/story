@@ -109,6 +109,7 @@ let package = Package(
                 .product(name: "ITU-R BS 1770", package: "itu-r-bs-1770"),
                 .product(name: "ITU-R BS 1770 Signal", package: "itu-r-bs-1770"),
                 .product(name: "Numeric", package: "numeric"),
+                .product(name: "Threefry", package: "threefry"),
             ]
         ),
         .target(

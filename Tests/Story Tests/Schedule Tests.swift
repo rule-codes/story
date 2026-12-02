@@ -3,6 +3,7 @@ import RFC_5646
 import Rational
 import Story
 import Testing
+import Transcript
 
 @Suite
 struct `Schedule Tests` {
@@ -62,6 +63,30 @@ struct `Schedule Tests` {
     func `a line said straight after another keeps its place in the take`() {
         let first = Self.schedule.beats.layers[0].content.lines.layers
         #expect(first[1].lifetime.lowerBound - first[0].lifetime.lowerBound == 1.12)
+    }
+
+    @Test
+    func `a line after another lands no sooner than the gap after it`() {
+        let script = Story.Screenplay<Int, Theme>(tempo: Tempo.minute(60), beats: [Story.Beat("one", scene: 1, theme: .box)])
+        let words = Story.Words(.nl, ["one": "A b. | C d."])
+        let voice = Story.Voice<Swift.String>(["one": [Self.s(0)..<Self.s(0.9), Self.s(2)..<Self.s(2.5)]])
+        let lines = Story.Schedule(script, words: words, voice: voice).beats.layers[0].content.lines.layers
+        #expect(lines[0].lifetime.upperBound == 1.9)
+        #expect(lines[1].lifetime.lowerBound - lines[0].lifetime.upperBound >= Story.Schedule<Int, Theme>.gap)
+        #expect(lines[1].lifetime.lowerBound == 3)
+    }
+
+    @Test
+    func `a heard word no line matches belongs to the line it follows`() {
+        func word(_ text: Swift.String, _ start: Double, _ end: Double) -> Transcript.Word {
+            Transcript.Word(text, over: Self.s(start)..<Self.s(end))
+        }
+        let heard = Transcript([
+            word("Er", 0, 0.3), word("was", 0.3, 0.6), word("zo", 0.6, 0.9),
+            word("eens", 1.5, 1.8), word("een", 1.8, 2), word("ezel.", 2, 2.5), word("hoor", 2.5, 2.9),
+        ])
+        let voice = Story.Voice<Swift.String>([(key: "one", lines: [["Er", "was"], ["eens", "een", "ezel."]])], heard: heard)
+        #expect(voice.lines["one"] == [Self.s(0)..<Self.s(0.9), Self.s(1.5)..<Self.s(2.9)])
     }
 
     @Test

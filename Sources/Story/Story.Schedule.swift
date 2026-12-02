@@ -31,7 +31,8 @@ extension Story.Schedule {
     public static var gap: Rational { Story.fraction(3, 10) }
     /// How long a beat goes on after its last line before it lands on the tempo.
     public static var tail: Rational { Story.fraction(23, 20) }
-    /// How far before an instant the tempo's beat it lands on may fall.
+    /// How far before an instant the tempo's beat it lands on may fall, for a beat's first line and its end; a line
+    /// after another lands on the first beat at or after the gap, never sooner.
     public static var tolerance: Rational { Story.fraction(1, 5) }
     /// A pause in the take shorter than this joins two lines, so the second follows the first as it was said.
     public static var joined: Rational { Story.fraction(1, 4) }
@@ -51,8 +52,8 @@ extension Story.Schedule {
 
     /// The film laid on `script.tempo`: each beat starts where the one before it ends; its first heard line lands
     /// on the first beat of the tempo after its lead, a line said within `joined` of the one before follows it as
-    /// it was said, and any other lands on the first beat after the gap; the beat ends on the first beat of the
-    /// tempo after its last line and its tail, held `hold` bars more (a bar from its start where nothing is
+    /// it was said, and any other lands on the first beat at or after the gap; the beat ends on the first beat of
+    /// the tempo after its last line and its tail, held `hold` bars more (a bar from its start where nothing is
     /// heard). A line with no take is not laid: it is the beat's card.
     public init(
         _ script: Story.Screenplay<Scene, Theme>,
@@ -81,7 +82,7 @@ extension Story.Schedule {
                 if let held = previous, take.lowerBound - held.upperBound < Self.joined {
                     lines.append(Timeline.Layer(line, over: (take.lowerBound + offset)..<(take.upperBound + offset)))
                 } else {
-                    let landed = landing(after: cursor)
+                    let landed = lines.isEmpty ? landing(after: cursor) : tempo.landing(from: cursor)
                     offset = landed - take.lowerBound
                     lines.append(Timeline.Layer(line, over: landed..<(take.upperBound + offset)))
                 }
