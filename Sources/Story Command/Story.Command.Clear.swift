@@ -6,43 +6,26 @@
     public import Transcript
 
     extension Story.Command {
-        /// How far the voice must lie over what is under it, between 300 and 3400 cycles a second, to count as
-        /// clear: a stretch under this is written as covered.
+        /// How far the voice must lie over what is under it, between 300 and 3400 cycles a second, for the
+        /// line of a review to count a moment as over it.
         public static var cover: Signal<Float>.Decibel { 6 }
 
-        /// The lines of a review that say where the music covers the voice: how far `voice` lies over `under`, the
-        /// two as the mix adds them, in the band speech is understood from, every twentieth of a second, where the
-        /// voice lies within 15 dB of its own typical level, so a breath and the tail of a word are not counted. One line
-        /// sums it up, and one for each stretch of a fifth of a second or more under `cover` gives its seconds
-        /// and its lowest level.
-        public static func covered(_ voice: Signal<Float>, by under: Signal<Float>) -> [Swift.String] {
+        /// The line of a review that says how far `voice` lies over `under`, the two as the mix adds them, in
+        /// the band speech is understood from: every twentieth of a second where the voice lies within 15 dB of
+        /// its own typical level, so a breath and the tail of a word are not counted. It gives the typical
+        /// level, the lowest tenth, and how many seconds lie under `cover`. It does not say where a word is
+        /// lost: `lost` does, from what is heard.
+        public static func level(of voice: Signal<Float>, over under: Signal<Float>) -> [Swift.String] {
             let hop = Cardinal(UInt(Swift.max(1, voice.rate.nearest(to: 0.05).exactly(Int.self) ?? 1)))
             let step = Double(Int(bitPattern: hop)) / voice.rate.frequency.approximation(as: Double.self)
-            let levels = voice.level(over: under, from: 300, to: 3400, every: hop, within: 15).map { $0.map { Double($0.value) } }
-            let both = levels.compactMap { $0 }.sorted()
+            let both = voice.level(over: under, from: 300, to: 3400, every: hop, within: 15).compactMap { $0.map { Double($0.value) } }.sorted()
             guard !both.isEmpty else { return ["voice over music\tnothing under the voice"] }
             let least = Double(cover.value)
-            var stretches: [(from: Int, until: Int, lowest: Double)] = []
-            var open: (from: Int, lowest: Double)?
-            for (index, level) in (levels + [nil]).enumerated() {
-                if let level, level < least {
-                    open = (open?.from ?? index, Swift.min(open?.lowest ?? level, level))
-                } else if let held = open {
-                    if index - held.from >= 4 { stretches.append((held.from, index, held.lowest)) }
-                    open = nil
-                }
-            }
             let under = both.prefix { $0 < least }.count
-            var lines = [
+            return [
                 "voice over music\t\(decimals(both[both.count / 2], 1)) dB typical, \(decimals(both[both.count / 10], 1)) dB lowest tenth, "
                     + "\(decimals(Double(under) * step, 1)) s of \(decimals(Double(both.count) * step, 1)) s under \(decimals(least, 0)) dB (300-3400 Hz)"
             ]
-            for stretch in stretches {
-                lines.append(
-                    "covered\t\(decimals(Double(stretch.from) * step, 2))-\(decimals(Double(stretch.until) * step, 2)) s\tlowest \(decimals(stretch.lowest, 1)) dB"
-                )
-            }
-            return lines
         }
 
         /// The lines of a review that name the words the mix loses: those of `script` heard in the voice alone,

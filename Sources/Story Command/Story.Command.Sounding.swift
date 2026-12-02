@@ -5,7 +5,7 @@
     extension Story.Command {
         /// How a film's sound is made: its mix, the music before and after it gives way under the voice, which a
         /// review measures the ducking's depth from, and the voice and what lies under it as the mix adds them,
-        /// which a review finds the covered stretches from. Each is made only when asked for.
+        /// which a review measures the voice's level over the rest from. Each is made only when asked for.
         public struct Sounding<Theme: Hashable & Sendable>: Sendable {
             public let mix: @Sendable (Story.Command.Told<Theme>) throws -> Signal<Float>
             public let ducked: @Sendable (Story.Command.Told<Theme>) throws -> (open: Signal<Float>, ducked: Signal<Float>)

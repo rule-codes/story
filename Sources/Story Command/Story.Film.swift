@@ -65,7 +65,7 @@
             let language = words.language
             film.measures = { mix in
                 let apart = try sound.apart(try told())
-                var lines = Story.Command.covered(apart.voice, by: apart.under)
+                var lines = Story.Command.level(of: apart.voice, over: apart.under)
                 if let hearing {
                     // WHY: a hearing that fails is one line of the report; the sound is written all the same.
                     do {
