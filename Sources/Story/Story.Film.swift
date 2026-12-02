@@ -37,10 +37,17 @@ extension Story {
 extension Story.Film {
     public var format: Motion.Format { .wide }
 
-    /// The house's style as it is, its lines set across the middle of the frame, their last baseline at 96 % of
-    /// its height.
+    /// The house's style as it is, at `place(of:)`.
     public func subtitles(_ style: Titling.Subtitle.Style) -> (place: Picture.Plane.Point<2>, style: Titling.Subtitle.Style) {
-        (format.point(at: Scale([0.5, 0.96])), style)
+        (place(of: style), style)
+    }
+
+    /// Where lines set in `style` stand unless the film says otherwise: across the middle of the frame, the
+    /// lowest ink of their last row at 95 % of its height, clear of what a player or a phone lays over the
+    /// bottom edge.
+    public func place(of style: Titling.Subtitle.Style) -> Picture.Plane.Point<2> {
+        let size = format.size
+        return Picture.Plane.Point<2>([size.width.underlying / 2, 0.95 * size.height.underlying - style.descent * style.ink.size])
     }
 
     public var timing: Story.Timing { .tempo }

@@ -74,27 +74,33 @@ extension Story.Schedule where Scene == Story.Scene {
     }
 }
 
-extension Story.Schedule where Scene == Story.Scene {
-    /// How long before its line a word comes in, and how long after the line it stays.
-    static var inking: (lead: Rational, hold: Rational) { (0.12, 0.3) }
+extension Story.Stage {
+    /// How long before its line a word comes in.
+    public static var inking: Rational { 0.12 }
 
+    /// When the words of each of `lines` stand on the frame: from a little before the line is heard until the
+    /// next line's words come in, and never less than a fifth of a second. The last line's words have no end
+    /// of their own (nil): they stay until their passage leaves.
+    public static func cues(_ lines: [Range<Rational>]) -> [(from: Rational, until: Rational?)] {
+        lines.indices.map { line in
+            let from = lines[line].lowerBound - inking
+            guard line + 1 < lines.count else { return (from, nil) }
+            return (from, Swift.max(from + 0.2, lines[line + 1].lowerBound - inking))
+        }
+    }
+}
+
+extension Story.Schedule where Scene == Story.Scene {
     /// How much of each word of `subtitle`, the lines of beat `index`, shows at `clock` seconds into the beat,
     /// on a stage whose words fade with it: a line's words come in from a little before it is heard, one after
-    /// another, and leave a little after it or as the next comes in; the last line of a beat that rests stays.
+    /// another, and stay until the next line's come in; the last line's stay until the beat ends, and for good
+    /// in a beat that rests.
     func subtitled(_ index: Ordinal, _ subtitle: Titling.Subtitle, at clock: Rational) -> Titling.Subtitle.Moment {
         let timed = self[index]
         let start = timed.lifetime.lowerBound
         let lines = timed.content.lines.layers.map { ($0.lifetime.lowerBound - start)..<($0.lifetime.upperBound - start) }
         let rests = timed.content.beat.rests
-        let times: [(from: Rational, until: Rational?)] = lines.indices.map { line in
-            let from = lines[line].lowerBound - Self.inking.lead
-            if rests, line == lines.indices.last {
-                return (from, nil)
-            }
-            let until = lines[line].upperBound + Self.inking.hold
-            let next = line == lines.indices.last ? until : lines[line + 1].lowerBound - Self.inking.lead
-            return (from, Swift.max(from + 0.2, Swift.min(until, next)))
-        }
+        let times = Story.Stage.cues(lines)
         let ink = rests ? 1 : Story.Stage(clock: .at(clock), length: timed.lifetime.upperBound - start).words
         return Titling.Subtitle.Moment(
             subtitle.words.map { word in
