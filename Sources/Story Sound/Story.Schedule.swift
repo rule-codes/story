@@ -143,6 +143,21 @@
                 throw .loudness(error)
             }
         }
+
+        /// The voice and what lies under it as `mix(music:effects:said:speech:loudness:)` adds them, before the whole
+        /// is brought to its loudness: one set against the other says where the music covers the voice.
+        public func apart(
+            music: Signal<Float>,
+            effects: Signal<Float>,
+            said laid: Signal<Float>,
+            speech: ITU.R.BS.`1770`.Loudness = Self.speech
+        ) throws(Error) -> (voice: Signal<Float>, under: Signal<Float>) {
+            do throws(ITU.R.BS.`1770`.Error) {
+                return try Signal<Float>.Mix(depth: Self.ducking).apart(music: music, effects: effects, voice: laid, speech: speech, peak: Self.peak)
+            } catch {
+                throw .loudness(error)
+            }
+        }
     }
 
     extension Story.Schedule {

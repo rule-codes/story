@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "Story Watercolor", targets: ["Story Watercolor"]),
         .library(name: "Story Sound", targets: ["Story Sound"]),
         .library(name: "Story Command", targets: ["Story Command"]),
+        .library(name: "Story Transcript Dictation", targets: ["Story Transcript Dictation"]),
     ],
     traits: [
         .trait(name: "Watercolor", description: "Story Watercolor: a beat painted in swift-watercolor, running in wet and sinking back into the paper"),
@@ -17,6 +18,11 @@ let package = Package(
             name: "Command",
             description: "Story Command: a told film drawn and mixed from the command line through swift-film's",
             enabledTraits: ["Sound"]
+        ),
+        .trait(
+            name: "Dictation",
+            description: "Story Transcript Dictation: a recorded voice heard by the device's dictation with swift-transcript-dictation, for a film's command",
+            enabledTraits: ["Command"]
         ),
     ],
     dependencies: [
@@ -43,6 +49,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/itu-r-bs-1770", branch: "main", traits: ["Signal"]),
         .package(url: "https://github.com/rule-codes/transcript", branch: "main"),
         .package(url: "https://github.com/rule-codes/transcript-heard", branch: "main"),
+        .package(url: "https://github.com/rule-codes/transcript-dictation", branch: "main", traits: ["Speech"]),
         .package(url: "https://github.com/rule-codes/typesetting", branch: "main", traits: ["File"]),
         .package(url: "https://github.com/rule-codes/iso-14496-22", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-5646", branch: "main"),
@@ -117,6 +124,7 @@ let package = Package(
                 .product(name: "Rate", package: "rate"),
                 .product(name: "Rational", package: "rational"),
                 .product(name: "RFC 5646", package: "ietf-rfc-5646"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Sound", package: "sound"),
                 .product(name: "Sound Decoding", package: "sound"),
@@ -124,6 +132,15 @@ let package = Package(
                 .product(name: "Transcript", package: "transcript"),
                 .product(name: "Transcript Heard", package: "transcript-heard"),
                 .product(name: "Typesetting File", package: "typesetting"),
+            ]
+        ),
+        .target(
+            name: "Story Transcript Dictation",
+            dependencies: [
+                .target(name: "Story"),
+                .target(name: "Story Command"),
+                .product(name: "Transcript", package: "transcript"),
+                .product(name: "Transcript Dictation Speech", package: "transcript-dictation"),
             ]
         ),
         .testTarget(

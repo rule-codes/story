@@ -25,6 +25,10 @@
             case tempo
             /// A sound file this platform cannot decode: decoding needs AVFoundation.
             case decoding(Path)
+            /// A recorded voice could not be heard, with the reason.
+            case hearing(any Swift.Error)
+            /// A heard file could not be written.
+            case write(File.System.Write.Atomic.Error)
         }
     }
 #endif

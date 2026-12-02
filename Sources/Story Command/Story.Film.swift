@@ -1,4 +1,5 @@
 #if Command
+    import File_System
     public import Film
     public import Film_Command
     public import ISO_14496_22
@@ -28,7 +29,8 @@
             over ground: Picture.Color,
             face: Swift.String,
             subtitles: @Sendable (ISO.`14496`.`22`.FontFile, Motion.Format) -> Titling.Subtitle.Style,
-            sound: Sounding? = nil
+            sound: Sounding? = nil,
+            hearing: Story.Command.Hearing? = nil
         ) throws(Story.Command.Error) -> Film::Film.Cut<Swift.String> {
             let words = try self.words(language: request.value("language"))
             let heard = try request.value("heard").flatMap { text throws(Story.Command.Error) in
@@ -59,17 +61,35 @@
             }
             film.sound = { try sound.mix(try told()) }
             film.ducked = { try sound.ducked(try told()) }
+            let script = Transcript.Script(words.script(keys).map { $0.lines.map { $0.joined(separator: " ") }.joined(separator: "\n") }.joined(separator: "\n\n"))
+            let language = words.language
+            film.measures = { mix in
+                let apart = try sound.apart(try told())
+                var lines = Story.Command.covered(apart.voice, by: apart.under)
+                if let hearing {
+                    // WHY: a hearing that fails is one line of the report; the sound is written all the same.
+                    do {
+                        let clear = try await hearing.heard(apart.voice, language)
+                        lines += Story.Command.lost(script, clear: clear, mixed: try await hearing.heard(mix, language))
+                    } catch {
+                        lines.append("lost\tnot heard: \(error)")
+                    }
+                }
+                return lines
+            }
             return film
         }
 
         /// The film's command line, `Film.Command.main` of the film drawn over `ground`, its face and the style of
-        /// its lines as `command(_:over:face:subtitles:sound:)` takes them. `--act <name>` asks for the beats of an
-        /// act, as `--part` asks for them by name.
+        /// its lines as `command(_:over:face:subtitles:sound:hearing:)` takes them. `--act <name>` asks for the beats
+        /// of an act, as `--part` asks for them by name. With a `hearing`, a request that names a recorded voice and
+        /// a heard file that is not there has the file made first, as `heard(_:by:)` makes it.
         public func main(
             over ground: Picture.Color,
             face: Swift.String,
             subtitles: @escaping @Sendable (ISO.`14496`.`22`.FontFile, Motion.Format) -> Titling.Subtitle.Style,
-            sound: Sounding? = nil
+            sound: Sounding? = nil,
+            hearing: Story.Command.Hearing? = nil
         ) async -> Never {
             var arguments = Array(CommandLine.arguments.dropFirst())
             if let flag = arguments.firstIndex(of: "--act"), flag + 1 < arguments.count,
@@ -78,9 +98,38 @@
                 arguments[flag] = "--part"
                 arguments[flag + 1] = screenplay.beats[beats].map(\.name).joined(separator: ",")
             }
-            await Film::Film.Command.main(arguments: arguments) { request throws(Story.Command.Error) in
-                try command(request, over: ground, face: face, subtitles: subtitles, sound: sound)
+            await Film::Film.Command.main(arguments: arguments) { request async throws(Story.Command.Error) in
+                if let hearing { try await heard(request, by: hearing) }
+                return try command(request, over: ground, face: face, subtitles: subtitles, sound: sound, hearing: hearing)
             }
+        }
+
+        /// Makes the heard file a request names with `--set heard=` from the recorded voice it names with
+        /// `--set voice=`, where the file is not there yet: the take as `hearing` hears it in the language the
+        /// film is said in, one paragraph of its words with their times. A request without both, or whose file is
+        /// there, is left as it is.
+        public func heard(_ request: Film::Film.Command.Request, by hearing: Story.Command.Hearing) async throws(Story.Command.Error) {
+            guard let file = request.value("heard"), let take = request.value("voice") else { return }
+            let path = try Story.Command.path(file)
+            guard !File(path).stat.exists else { return }
+            let language = try words(language: request.value("language")).language
+            let voice = try Story.Command.path(take)
+            #if canImport(AVFoundation)
+                let transcript: Transcript
+                do {
+                    transcript = try await hearing.heard(try Signal<Float>(decoding: voice, rate: try Rate(48000)), language)
+                } catch {
+                    throw .hearing(error)
+                }
+                do throws(File.System.Write.Atomic.Error) {
+                    try File(path).write.atomic(Transcript.Heard(transcript).json.span)
+                } catch {
+                    throw .write(error)
+                }
+                print("heard \(transcript.words.count) words of \(take) into \(file)")
+            #else
+                throw .decoding(voice)
+            #endif
         }
     }
 
@@ -141,35 +190,51 @@
         /// A score played for a film: its music and its effects.
         public typealias Played = (music: Signal<Float>, effects: Signal<Float>)
 
-        /// The sound of a film whose music is played to its schedule.
+        /// The sound of a film whose music is played to its schedule. The score is played once for a run of the
+        /// command, whatever of the sound is asked for.
         public func sound(_ played: @escaping @Sendable (Story.Schedule<Story.Scene, Theme>, Rate) throws -> Played) -> Sounding {
             @Sendable func said(_ told: Story.Command.Told<Theme>) throws -> Signal<Float> {
                 guard let read = told.read else { return try told.schedule.spoken(told.voice) }
                 return try read.spoken(told.voice, length: read.length)
             }
+            let once = Story.Command.Once<Played>()
+            @Sendable func score(_ told: Story.Command.Told<Theme>) throws -> Played {
+                try once.made { try played(told.schedule, told.voice.rate) }
+            }
             return Sounding(
                 mix: { told in
-                    let score = try played(told.schedule, told.voice.rate)
+                    let score = try score(told)
                     return try told.schedule.mix(music: score.music, effects: score.effects, said: try said(told))
                 },
                 ducked: { told in
-                    try told.schedule.ducking(music: try played(told.schedule, told.voice.rate).music, said: try said(told))
+                    try told.schedule.ducking(music: try score(told).music, said: try said(told))
+                },
+                apart: { told in
+                    let score = try score(told)
+                    return try told.schedule.apart(music: score.music, effects: score.effects, said: try said(told))
                 }
             )
         }
 
         /// The sound of a film that follows its read, its music played to the read's own words.
         public func sound(read played: @escaping @Sendable (Story.Read, Rate) throws -> Played) -> Sounding {
-            Sounding(
+            let once = Story.Command.Once<Played>()
+            @Sendable func score(_ told: Story.Command.Told<Theme>) throws -> (played: Played, said: Signal<Float>) {
+                guard let read = told.read else { throw Story.Command.Error.tempo }
+                return (try once.made { try played(read, told.voice.rate) }, try read.spoken(told.voice, length: read.length))
+            }
+            return Sounding(
                 mix: { told in
-                    guard let read = told.read else { throw Story.Command.Error.tempo }
-                    let score = try played(read, told.voice.rate)
-                    return try told.schedule.mix(music: score.music, effects: score.effects, said: try read.spoken(told.voice, length: read.length))
+                    let score = try score(told)
+                    return try told.schedule.mix(music: score.played.music, effects: score.played.effects, said: score.said)
                 },
                 ducked: { told in
-                    guard let read = told.read else { throw Story.Command.Error.tempo }
-                    let music = try played(read, told.voice.rate).music
-                    return try told.schedule.ducking(music: music, said: try read.spoken(told.voice, length: read.length))
+                    let score = try score(told)
+                    return try told.schedule.ducking(music: score.played.music, said: score.said)
+                },
+                apart: { told in
+                    let score = try score(told)
+                    return try told.schedule.apart(music: score.played.music, effects: score.played.effects, said: score.said)
                 }
             )
         }
@@ -188,7 +253,10 @@
                 }
                 return Sounding(
                     mix: { told in try told.schedule.mix(try laid(told), motifs: motifs, voice: told.voice) },
-                    ducked: { told in try told.schedule.ducking(try laid(told), motifs: motifs, voice: told.voice) }
+                    ducked: { told in try told.schedule.ducking(try laid(told), motifs: motifs, voice: told.voice) },
+                    apart: { told in
+                        (try told.schedule.spoken(told.voice), try told.schedule.ducking(try laid(told), motifs: motifs, voice: told.voice).ducked)
+                    }
                 )
             }
         #endif
