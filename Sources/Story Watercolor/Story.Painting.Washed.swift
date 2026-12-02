@@ -15,6 +15,7 @@
 
             @Dependency(\.stage) var stage
             @Dependency(\.format) var format
+            @Dependency(\.transition) var transition
 
             public init(_ content: Content, wash: Watercolor.Wet.Wash) {
                 self.content = content
@@ -26,7 +27,7 @@
     extension Story.Painting.Washed: Watercolor.Painting {
         public func paint(on sheet: inout Watercolor.Sheet) {
             guard stage.isLive else { return sheet.paint(inner: content) }
-            let wet = stage.wet(wash.drops, seed: Threefry.Key(seed: wash.seed), frameRate: format.rate, sink: wash.sink)
+            let wet = stage.wet(wash.drops, seed: Threefry.Key(seed: wash.seed), frameRate: format.rate, sink: wash.sink, transition)
             content.wet(wet).paint(on: &sheet)
         }
     }

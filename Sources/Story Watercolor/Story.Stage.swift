@@ -8,12 +8,14 @@
     extension Story.Stage {
 
         /// Builds a timed ``Watercolor/Wet`` bleed for `drops`, each begun ``lead`` early but none before the first
-        /// frame, dry when it would have been, and draining before the final frame at `frameRate`.
+        /// frame, dry when it would have been, and draining with the ink under `transition`, done before the final
+        /// frame at `frameRate`.
         public func wet(
             _ drops: [Watercolor.Wet.Drop],
             seed: Threefry.Key,
             frameRate: Rate,
-            sink delay: Rational = .zero
+            sink delay: Rational = .zero,
+            _ transition: Story.Transition = .page
         ) -> Watercolor.Wet {
             let timedDrops = drops.enumerated().map { index, drop in
                 var drop = drop
@@ -23,11 +25,11 @@
                     drop.start = begun
                     drop.span = dry - begun
                 }
-                drop.drain = Self.drain
-                if let sink, let length {
+                drop.drain = transition.draining
+                if let leaving = sink(transition), let length {
                     drop.sink = Swift.min(
-                        sink + delay + 0.03 * Rational(index),
-                        length - frameRate.period - Self.drain
+                        leaving + delay + 0.03 * Rational(index),
+                        length - frameRate.period - drop.drain
                     )
                 } else {
                     drop.sink = nil

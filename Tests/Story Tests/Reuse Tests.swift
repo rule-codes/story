@@ -103,6 +103,23 @@
         }
 
         @Test
+        func `a wash drains with the ink, and is gone no more than a few frames after it`() throws {
+            let drops = (0..<3).map { _ in Watercolor.Wet.Drop(Picture.Plane.Point<2>([0, 0]), rx: 10, ry: 10, start: 0.2, span: 1) }
+            let rate = Motion.Format.wide.rate
+            for transition in [Story.Transition.page, .calm] {
+                let wet = Story.Stage(clock: .at(6), length: 12).wet(drops, seed: Threefry.Key(seed: 1), frameRate: rate, transition)
+                #expect(wet.drops.first?.sink == 12 - transition.fade)
+                for drop in wet.drops {
+                    let sink = try #require(drop.sink)
+                    #expect(drop.drain == transition.draining)
+                    #expect(sink >= 12 - transition.fade)
+                    #expect(sink + drop.drain <= 12 - rate.period)
+                    #expect(sink + drop.drain <= 12 - transition.faded + 0.15)
+                }
+            }
+        }
+
+        @Test
         func `a later frame of a place finds the paintings the frames before it kept`() throws {
             let kept = Picture.Kept()
             _ = try Self.picture(6, keeping: kept)

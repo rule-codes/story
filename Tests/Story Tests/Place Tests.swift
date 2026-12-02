@@ -266,6 +266,16 @@ extension `Place Tests` {
         #expect(Story.Title.Showing.fadingIn(from: 2, over: 1).opacity(on: .still) == 1)
     }
 
+    @Test func `a title leaves with the ink, whatever its showing`() {
+        let title = Story.Title([.init("Yard", size: 120, baseline: 540)], .fadingIn(from: 0, over: 1))
+        let leaving = Story.Stage(clock: .at(9.5), length: 10)
+        #expect(title.opacity(on: Story.Stage(clock: .at(5), length: 10), .page) == 1)
+        #expect(title.opacity(on: leaving, .page) == leaving.ink(.page))
+        #expect(title.opacity(on: leaving, .page) < 1)
+        #expect(title.opacity(on: Story.Stage(clock: .at(10 - Story.Transition.page.faded), length: 10), .page) < 0.001)
+        #expect(title.opacity(on: .still, .calm) == 1)
+    }
+
     @Test func `a proof is a place with its turns one after another, and its still`() throws {
         let proof = Story.Proof("room", Room(), turns: [.enters, .leaves])
         #expect(proof.length == Story.Proof.lead + 2 * Story.Proof.spacing + Story.Proof.tail)

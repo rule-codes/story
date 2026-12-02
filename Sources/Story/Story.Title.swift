@@ -25,7 +25,8 @@ extension Story.Title {
         @Dependency(\.stage) var stage
         @Dependency(\.format) var format
         @Dependency(\.font) var font
-        let opacity = showing.opacity(on: stage)
+        @Dependency(\.transition) var transition
+        let opacity = self.opacity(on: stage, transition)
         guard opacity > 0.001, let font else { return [] }
         let width = format.size.width.underlying
         let scale = width / 1920
@@ -38,5 +39,11 @@ extension Story.Title {
             }
         }
         return set.isEmpty ? [] : [.layer(Picture.Layer(Picture(set), opacity: Float(opacity), blend: .multiply))]
+    }
+
+    /// How much of the words is shown on `stage`: as much as its showing gives, and no more than the ink under
+    /// `transition`, so that the words leave with the drawing.
+    public func opacity(on stage: Story.Stage, _ transition: Story.Transition) -> Double {
+        showing.opacity(on: stage) * stage.ink(transition)
     }
 }

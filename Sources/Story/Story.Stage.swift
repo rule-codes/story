@@ -29,7 +29,6 @@ extension Story {
 
 extension Story.Stage {
     public static let still = Self(clock: .still, length: nil)
-    public static let drain: Rational = 0.7
     public static let lead: Rational = 0.6
     public static let room = 0.85
     public static let travel = 150.0
@@ -71,11 +70,6 @@ extension Story.Stage {
     public var words: Double {
         guard clock.isLive, let length else { return 1 }
         return 1 - eased(Easing<Double>.depart, from: length - 0.3, over: 0.28)
-    }
-
-    /// Time when wet washes begin draining out of a finite passage, or `nil` when resting.
-    public var sink: Rational? {
-        length.map { $0 - 0.85 }
     }
 
     /// Evaluates `easing` over `[start, start + span]` at this stage's clock (or `1` for stills).

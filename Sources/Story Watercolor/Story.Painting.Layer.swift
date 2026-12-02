@@ -17,6 +17,7 @@
             @Dependency(\.stage) var stage
             @Dependency(\.camera) var camera
             @Dependency(\.format) var format
+            @Dependency(\.transition) var transition
 
             public init(depth: Double, @Watercolor.Group.Builder _ content: () -> Watercolor.Group) {
                 self.depth = depth
@@ -29,7 +30,7 @@
     extension Story.Painting.Layer: Watercolor.Painting {
         public func paint(on sheet: inout Watercolor.Sheet) {
             let wet = wash.map {
-                stage.wet($0.drops, seed: Threefry.Key(seed: $0.seed), frameRate: format.rate, sink: $0.sink)
+                stage.wet($0.drops, seed: Threefry.Key(seed: $0.seed), frameRate: format.rate, sink: $0.sink, transition)
             }
             sheet.timed(stage, camera, depth: depth, wet: wet) { sheet in
                 content.paint(on: &sheet)

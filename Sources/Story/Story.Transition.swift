@@ -66,12 +66,24 @@ extension Story.Transition {
     )
 }
 
+extension Story.Transition {
+
+    /// How long the ink and the washes take to leave: from `fade` before the passage ends to `faded` before it.
+    public var draining: Rational { fade - faded }
+}
+
 extension Story.Stage {
+
+    /// When the ink and the washes begin to leave a finite passage under `transition`, `fade` before its end, or
+    /// `nil` when it rests.
+    public func sink(_ transition: Story.Transition) -> Rational? {
+        length.map { $0 - transition.fade }
+    }
 
     /// Ink opacity under `transition`: 1 until `fade` before the passage ends, gone `faded` before it does.
     public func ink(_ transition: Story.Transition) -> Double {
-        guard clock.isLive, let length else { return 1 }
-        return 1 - eased(transition.leaving, from: length - transition.fade, over: transition.fade - transition.faded)
+        guard clock.isLive, let start = sink(transition) else { return 1 }
+        return 1 - eased(transition.leaving, from: start, over: transition.draining)
     }
 
     /// Where a live passage sits on a frame of `width` under `transition`, or `nil` for a still.
