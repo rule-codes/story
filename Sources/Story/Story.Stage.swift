@@ -12,17 +12,25 @@ extension Story {
         public var length: Rational?
         public var lines: [Range<Rational>]
         public var starts: [Rational]
+        /// The way the passage comes: the way the passage before it leaves by.
+        public var entry: Story.Transition.Way
+        /// The way the passage leaves.
+        public var exit: Story.Transition.Way
 
         public init(
             clock: Clock,
             length: Rational?,
             lines: [Range<Rational>] = [],
-            starts: [Rational] = [0]
+            starts: [Rational] = [0],
+            entry: Story.Transition.Way = .drains,
+            exit: Story.Transition.Way = .drains
         ) {
             self.clock = clock
             self.length = length
             self.lines = lines
             self.starts = starts
+            self.entry = entry
+            self.exit = exit
         }
     }
 }
@@ -108,7 +116,7 @@ extension Story.Stage {
             case .at(let instant):
                 .at(instant + offset)
             }
-        return Self(clock: next, length: length, lines: lines, starts: starts)
+        return Self(clock: next, length: length, lines: lines, starts: starts, entry: entry, exit: exit)
     }
 }
 

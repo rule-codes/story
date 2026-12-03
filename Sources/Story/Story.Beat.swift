@@ -16,6 +16,8 @@ extension Story {
         public var ending: Ending
         /// Where the beat starts in a film that follows its read as recorded.
         public var anchor: Story.Anchor?
+        /// The way the beat gives way to the next, or nil for its place's own.
+        public var way: Story.Transition.Way?
 
         public init(
             _ words: Swift.String,
@@ -27,7 +29,8 @@ extension Story {
             continuity: Continuity = .standalone,
             hold: Rational = 0,
             ending: Ending = .fades,
-            anchor: Story.Anchor? = nil
+            anchor: Story.Anchor? = nil,
+            way: Story.Transition.Way? = nil
         ) {
             self.name = name ?? words
             self.words = words
@@ -39,6 +42,7 @@ extension Story {
             self.hold = hold
             self.ending = ending
             self.anchor = anchor
+            self.way = way
         }
     }
 }

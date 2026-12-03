@@ -77,6 +77,7 @@ let package = Package(
                 .product(name: "RFC 5646", package: "ietf-rfc-5646"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Tempo", package: "tempo"),
+                .product(name: "Threefry", package: "threefry"),
                 .product(name: "Timeline", package: "timeline"),
                 .product(name: "Titling", package: "titling"),
                 .product(name: "Transcript", package: "transcript"),

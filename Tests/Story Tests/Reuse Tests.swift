@@ -120,6 +120,36 @@
         }
 
         @Test
+        func `the washes of a layer that stays do not sink, and none sink in a passage that is washed over`() throws {
+            let drops = [Watercolor.Wet.Drop(Picture.Plane.Point<2>([0, 0]), rx: 10, ry: 10, start: 0.2, span: 1)]
+            let rate = Motion.Format.wide.rate
+            let key = Threefry.Key(seed: 1)
+            func stage(_ exit: Story.Transition.Way) -> Story.Stage { Story.Stage(clock: .at(11.9), length: 12, exit: exit) }
+            for way in Story.Transition.Way.allCases {
+                #expect(stage(way).wet(drops, seed: key, frameRate: rate, .calm, staying: true).dry)
+                #expect(stage(way).wet(drops, seed: key, frameRate: rate, .calm).dry == way.whole)
+                #expect(stage(way).sinks() == !way.whole)
+                #expect(!stage(way).sinks(staying: true))
+            }
+            #expect(!Story.Stage(clock: .at(5), length: nil).sinks())
+        }
+
+        @Test
+        func `what is held is there on the first frame, and so is every early wash of a passage washed in`() throws {
+            let early = Watercolor.Wet.Drop(Picture.Plane.Point<2>([0, 0]), rx: 10, ry: 10, start: 0.9, span: 1)
+            let late = Watercolor.Wet.Drop(Picture.Plane.Point<2>([0, 0]), rx: 10, ry: 10, start: 3.1, span: 1)
+            let rate = Motion.Format.wide.rate
+            let key = Threefry.Key(seed: 1)
+            func stage(_ entry: Story.Transition.Way) -> Story.Stage { Story.Stage(clock: .at(0), length: 12, entry: entry) }
+            #expect(stage(.drains).wet([early], seed: key, frameRate: rate, .calm, staying: true).untouched)
+            #expect(stage(.holds).wet([early], seed: key, frameRate: rate, .calm, staying: true).dry)
+            #expect(stage(.holds).wet([early], seed: key, frameRate: rate, .calm).untouched)
+            #expect(stage(.washes).wet([early], seed: key, frameRate: rate, .calm).dry)
+            #expect(stage(.washes).wet([late], seed: key, frameRate: rate, .calm).untouched)
+            #expect(stage(.holds).held && !stage(.drains).held && !Story.Stage.still.held)
+        }
+
+        @Test
         func `a later frame of a place finds the paintings the frames before it kept`() throws {
             let kept = Picture.Kept()
             _ = try Self.picture(6, keeping: kept)

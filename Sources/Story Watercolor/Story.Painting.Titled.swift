@@ -23,6 +23,8 @@
 
         public var body: Story.Painting.Scene { base.body }
 
+        public var way: Story.Transition.Way { base.way }
+
         public func making(over: [Picture.Element]) -> Picture.Making {
             base.making(over: title.elements(ink) + over)
         }

@@ -183,8 +183,18 @@ extension Story.Schedule {
             lines: (first...last).flatMap { beat in
                 layers[beat].content.lines.layers.map { ($0.lifetime.lowerBound - origin)..<($0.lifetime.upperBound - origin) }
             },
-            starts: (first...last).map { layers[$0].lifetime.lowerBound - origin }
+            starts: (first...last).map { layers[$0].lifetime.lowerBound - origin },
+            entry: first > 0 ? layers[first - 1].content.beat.way ?? .drains : .drains,
+            exit: layers[last].content.beat.way ?? .drains
         )
+    }
+
+    /// The last frame of beat `index` at `rate`, counted from the beat's first, and how far into the beat it
+    /// starts; nil for a beat shorter than a frame.
+    public func last(_ index: Ordinal, at rate: Rate) -> Rational? {
+        let life = self[index].lifetime
+        let frames = (rate.index(at: life.upperBound) - rate.index(at: life.lowerBound)).exactly(Int.self) ?? 0
+        return frames > 0 ? rate.start(of: Integer(frames - 1)) : nil
     }
 
     /// Proofs of every beat, by name: a sheet of one frame in every `step` across the beat, and a sheet of every

@@ -70,7 +70,26 @@ extension Story.Schedule where Scene == Story.Scene {
                 }
             }
         }
-        return Story.Moment(stage: stage(index, at: age), turns: turns, framings: framings, card: layers[Int(bitPattern: index)].content.card)
+        var stage = stage(index, at: age)
+        stage.entry = first > 0 ? way(after: first - 1) : .drains
+        stage.exit = way(after: last)
+        return Story.Moment(stage: stage, turns: turns, framings: framings, card: layers[Int(bitPattern: index)].content.card)
+    }
+
+    /// The way the beat at `position` gives way to the next: the beat's own, or its place's.
+    func way(after position: Int) -> Story.Transition.Way {
+        let beat = beats.layers[position].content.beat
+        return beat.way ?? beat.scene.way
+    }
+
+    /// The last frame of the passage before beat `index`, where that passage leaves whole and beat `index`, the
+    /// first of its own passage, is washed over it; nil otherwise.
+    func before(_ index: Ordinal, at rate: Rate) -> (scene: Story.Scene, moment: Story.Moment)? {
+        let position = Int(bitPattern: index)
+        guard position > 0, !beats.layers[position].content.beat.continues, way(after: position - 1) == .washes else { return nil }
+        let previous = Ordinal(UInt(position - 1))
+        guard let age = last(previous, at: rate) else { return nil }
+        return (beats.layers[position - 1].content.beat.scene, moment(previous, at: age))
     }
 }
 
@@ -132,6 +151,7 @@ extension Story.Schedule where Scene == Story.Scene {
                 Film::Film.Cut<Swift.String>.Drawing(keeping: timed.content.beat.name) { () throws(Typesetting.Error) in
                     let subtitle = try Titling.Subtitle(timed.content.lines.layers.map(\.content.words), at: place, style: style)
                     let scene = timed.content.beat.scene
+                    let before = self.before(index, at: rate)
                     return { frame, kept throws(Typesetting.Error) in
                         let age = rate.start(of: Integer(Int(bitPattern: frame.position)))
                         let over = Picture(subtitle, at: self.subtitled(index, subtitle, at: age)).elements
@@ -140,7 +160,14 @@ extension Story.Schedule where Scene == Story.Scene {
                             $0.font = face
                         } operation: {
                             Result { () throws(Typesetting.Error) -> Picture in
-                                try scene.picture(moment, format, over, kept)
+                                let next = try scene.picture(moment, format, over, kept)
+                                // A passage that is washed in lies over the last frame of the one before, as far as the wash has run.
+                                guard let before, let progress = Story.Transition.Wash.progress(at: age) else { return next }
+                                let last = kept.value { Story.Transition.Wash.Last() }
+                                let under = try last.picture(before: index) { kept throws(Typesetting.Error) in
+                                    try before.scene.picture(before.moment, format, [], kept)
+                                }
+                                return Story.Transition.Wash.picture(of: next, over: under, at: progress, on: format)
                             }
                         }
                         return try picture.get()

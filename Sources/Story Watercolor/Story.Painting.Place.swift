@@ -30,12 +30,14 @@
         }
 
         /// How the picture of the frame in scope is made from the painting `staging` gives, read when the picture
-        /// is made, and set down at once inside an undrawn place's making.
+        /// is made, and set down at once inside an undrawn place's making, and in a passage that is washed in: the
+        /// wash uncovers a painting that is there, lines and all.
         public init(staging painting: @escaping @Sendable () -> Story.Painting.Scene, over: [Picture.Element] = []) {
             self.init { kept in
                 @Dependency(\.setDown) var setDown
+                @Dependency(\.stage) var stage
                 let scene = painting()
-                return Picture(staging: setDown ? scene.undrawn() : scene, over: over, keeping: kept)
+                return Picture(staging: setDown || stage.washed ? scene.undrawn() : scene, over: over, keeping: kept)
             }
         }
     }

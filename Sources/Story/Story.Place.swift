@@ -9,10 +9,19 @@ extension Story {
     public protocol Place: Sendable {
         associatedtype Turn: Hashable & Sendable
 
+        /// The way a beat set here gives way to the next, where the beat names none.
+        var way: Story.Transition.Way { get }
+
         /// How the picture of the frame in scope is made, with `over` laid on top: made in that frame's scope, with
         /// what the pictures made before it left.
         func making(over: [Picture.Element]) -> Picture.Making
     }
+}
+
+extension Story.Place {
+
+    /// A place's washes sink back into the paper, where it says nothing else.
+    public var way: Story.Transition.Way { .drains }
 }
 
 extension Story.Place {

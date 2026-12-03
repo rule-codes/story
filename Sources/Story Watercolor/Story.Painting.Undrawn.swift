@@ -20,6 +20,8 @@
 
         public var body: Story.Painting.Scene { base.body.undrawn() }
 
+        public var way: Story.Transition.Way { base.way }
+
         public func making(over: [Picture.Element]) -> Picture.Making {
             let making = base.making(over: over)
             return Picture.Making { kept throws(Typesetting.Error) in

@@ -1,3 +1,4 @@
+import Motion
 import Ordinal
 import RFC_5646
 import Rational
@@ -116,6 +117,32 @@ struct `Schedule Tests` {
         #expect(stage.starts.count == 2)
         #expect(schedule.stage(3, at: 1).length == nil)
         #expect(schedule.stage(0, at: nil).clock == .still)
+    }
+
+    @Test
+    func `the way a beat leaves by is the way the next passage comes, and a passage leaves by its last beat's`() {
+        let beats = Self.script.beats
+        let script = Story.Screenplay<Int, Theme>(
+            tempo: Self.script.tempo,
+            beats: [beats[0].leaving(by: .washes), beats[1].leaving(by: .drains), beats[2].leaving(by: .holds), beats[3]]
+        )
+        let schedule = Story.Schedule(script, words: Self.words, voice: Self.voice)
+        #expect(schedule.stage(0, at: .zero).entry == .drains)
+        #expect(schedule.stage(0, at: .zero).exit == .washes)
+        #expect(schedule.stage(1, at: .zero).entry == .washes)
+        #expect(schedule.stage(1, at: .zero).exit == .holds)
+        #expect(schedule.stage(2, at: .zero).entry == .washes)
+        #expect(schedule.stage(3, at: .zero).entry == .holds)
+        #expect(Self.schedule.stage(1, at: .zero).entry == .drains && Self.schedule.stage(1, at: .zero).exit == .drains)
+    }
+
+    @Test
+    func `a beat's last frame starts less than a frame before the beat ends`() throws {
+        let schedule = Self.schedule
+        let rate = Motion.Format.wide.rate
+        let last = try #require(schedule.last(1, at: rate))
+        let length = schedule.beats.layers[1].duration
+        #expect(last < length && length - last <= rate.period * 2)
     }
 
     @Test

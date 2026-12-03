@@ -96,6 +96,13 @@ extension Story.Beat {
         return beat
     }
 
+    /// This beat giving way to the next by `way`, whatever its place's own way is; the next comes in by it.
+    public func leaving(by way: Story.Transition.Way) -> Self {
+        var beat = self
+        beat.way = way
+        return beat
+    }
+
     /// This beat under `name`, where two beats say the same words.
     public func named(_ name: Swift.String) -> Self {
         var beat = self

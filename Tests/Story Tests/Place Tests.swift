@@ -234,6 +234,36 @@ struct `Place Tests` {
         #expect(arrived.position == 100)
     }
 
+    /// A place that is always washed over.
+    struct Shore: Story.Place {
+        enum Turn: Hashable, Sendable {}
+
+        var way: Story.Transition.Way { .washes }
+
+        func making(over: [Picture.Element]) -> Picture.Making {
+            Picture.Making { _ in Picture(over) }
+        }
+    }
+
+    @Test
+    func `a beat leaves by the way it names, or else by its place's, and the next comes by it`() {
+        let script = Story.Screenplay<Story.Scene, Theme>(tempo: Tempo.minute(72)) {
+            Story.Act("in") {
+                Story.Beat("one", in: Shore()).theme(.box)
+                Story.Beat("two", in: Shore()).leaving(by: .holds).theme(.box)
+                Story.Beat("three", in: Room()).theme(.box)
+            }
+        }
+        let schedule = Story.Schedule(script, words: Self.words, voice: Self.voice)
+        #expect(schedule.moment(0, at: .zero).stage.entry == .drains)
+        #expect(schedule.moment(0, at: .zero).stage.exit == .washes)
+        #expect(schedule.moment(1, at: .zero).stage.entry == .washes)
+        #expect(schedule.moment(1, at: .zero).stage.exit == .holds)
+        #expect(schedule.moment(2, at: .zero).stage.entry == .holds)
+        #expect(schedule.moment(2, at: .zero).stage.exit == .drains)
+        #expect(Room().way == .drains)
+    }
+
     @Test
     func `a calm transition fades the ink earlier than a page`() {
         let stage = Story.Stage(clock: .at(9), length: 10)
