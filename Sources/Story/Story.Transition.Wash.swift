@@ -53,12 +53,11 @@ extension Story.Transition.Wash {
 
     /// What the wash has covered of a page of `format` at `progress`: a pool that hangs from far above the page,
     /// its lower edge rough and a little lower in the middle. Nothing of the page is covered at 0 and all of it
-    /// at 1.
+    /// at 1. At 0 the lowest of the edge is a margin above the page's top; at 1 the highest of it is a margin
+    /// past the page's lower corners, which lie furthest from the pool's centre.
     public static func front(_ progress: Double, on format: Motion.Format) -> Picture.Reveal {
         let (width, height) = (format.size.width.underlying, format.size.height.underlying)
         let radius = 2.4 * Swift.max(width, height)
-        // At 0 the lowest of the edge is a margin above the page's top; at 1 the highest of it is a margin past
-        // the page's lower corners, which lie furthest from the pool's centre.
         let top = (radius - margin) / strays.most
         let corner = ((radius + height) * (radius + height) + width * width / 4).squareRoot()
         let foot = (corner + margin) / strays.least

@@ -133,13 +133,13 @@ extension Story.Stage {
     }
 
     /// Where a live passage sits on a frame of `width` under `transition`, or `nil` for a still. The painting
-    /// travels only where the passage's way does: one that holds or washes comes and leaves in its place.
+    /// travels only where the passage's way does: one that holds or washes comes and leaves in its place. The
+    /// travel leads the fade by as much as the transition's own times do.
     public func placed(width: Double, _ transition: Story.Transition) -> Picture.Transform? {
         guard clock.isLive else { return nil }
         let arriving = entry.travels ? 1 - eased(transition.arriving, from: 0, over: transition.arrive) : 0
         let leaving: Double =
             if exit.travels, let length, let start = sink(transition) {
-                // The travel leads the fade by as much as the transition's own times do.
                 eased(transition.leaving, from: start - (transition.leave - transition.fade), over: length - start + (transition.leave - transition.fade))
             } else {
                 0

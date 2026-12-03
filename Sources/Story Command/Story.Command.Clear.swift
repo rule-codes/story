@@ -37,7 +37,8 @@
         /// at; its level over its first three tenths of a second and the voice's over the same stretch, in dB
         /// against full scale, a silent voice having none; how far its left channel lies over its right, in dB;
         /// and the frequency at which it is strongest there, found to a cycle between 200 and 8000 cycles a
-        /// second, which for a hiss says little and for a bell says its pitch.
+        /// second, which for a hiss says little and for a bell says its pitch. A sound that swells is still one
+        /// sound: it begins once, where it comes up out of silence.
         public static func effects(_ effects: Signal<Float>, under voice: Signal<Float>, apart: Double = 0.15) -> [Swift.String] {
             let hertz = effects.rate.frequency.approximation(as: Double.self)
             let hop = Swift.max(1, Int((hertz / 100).rounded()))
@@ -74,7 +75,6 @@
             for window in heard.indices where heard[window] > floor && window - last >= Int(apart * 100) {
                 let before = heard[Swift.max(0, window - 8)..<window].max() ?? 0
                 guard before <= floor || heard[window] > 4 * before else { continue }
-                // A sound that swells is still one sound: it begins once, where it comes up out of silence.
                 guard before <= floor || window - last >= 30 else { continue }
                 last = window
                 let stretch = window..<Swift.min(window + 30, heard.count)

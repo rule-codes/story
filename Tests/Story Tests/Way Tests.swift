@@ -104,7 +104,12 @@ struct `Way Tests` {
         let last = Story.Transition.Wash.Last()
         let (one, two) = (Picture([.layer(Picture.Layer(Picture(), opacity: 0.5))]), Picture())
         var drawn = 0
-        let draw: (Picture) -> (Picture.Kept) -> Picture = { picture in { _ in drawn += 1; return picture } }
+        let draw: (Picture) -> (Picture.Kept) -> Picture = { picture in
+            { _ in
+                drawn += 1
+                return picture
+            }
+        }
         #expect(last.picture(before: 1, draw: draw(one)) == one)
         #expect(last.picture(before: 1, draw: draw(two)) == one)
         #expect(last.picture(before: 3, draw: draw(two)) == two)

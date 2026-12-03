@@ -32,7 +32,8 @@
         /// ink begins to leave under `transition` until `Story.Transition.gone` after the passage's end: a trace of
         /// each wash is there on the first frame and on the last, so no frame of bare paper stands between two
         /// passages. The washes of a layer that is `staying` do not drain, and those that `down(_:staying:)` names
-        /// are dry from the first frame.
+        /// are dry from the first frame. Each wash begins to sink a little after the one before it, and all are gone
+        /// together.
         public func wet(
             _ drops: [Watercolor.Wet.Drop],
             seed: Threefry.Key,
@@ -52,7 +53,6 @@
                 }
                 drop.drain = draining
                 if sinks(staying: staying), let leaving = sink(transition), let length {
-                    // Each wash begins to sink a little after the one before it, and all are gone together.
                     let gone = length + Story.Transition.gone
                     let sinking = Swift.min(leaving + delay + 0.03 * Rational(index), gone - 2 * frameRate.period)
                     drop.sink = sinking
