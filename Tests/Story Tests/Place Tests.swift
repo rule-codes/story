@@ -294,6 +294,8 @@ extension `Place Tests` {
         #expect(([0, 2.5, 4] as [Rational]).map { shown(.fadingIn(from: 2, over: 1), at: $0) } == [0, 0.5, 1])
         #expect(([5, 7.5, 9] as [Rational]).map { shown(.fadingOut(before: 2, over: 1), at: $0) } == [1, 0.5, 0])
         #expect(Story.Title.Showing.fadingIn(from: 2, over: 1).opacity(on: .still) == 1)
+        #expect(([1, 2, 2.5, 4, 5.5, 6, 7] as [Rational]).map { shown(.between(from: 2, until: 6, over: 1), at: $0) } == [0, 0, 0.5, 1, 0.5, 0, 0])
+        #expect(([1.9, 2, 5.9, 6] as [Rational]).map { shown(.between(from: 2, until: 6, over: 0), at: $0) } == [0, 1, 1, 0])
     }
 
     @Test func `a title leaves with the ink, whatever its showing`() {
