@@ -298,6 +298,18 @@ extension `Place Tests` {
         #expect(([1.9, 2, 5.9, 6] as [Rational]).map { shown(.between(from: 2, until: 6, over: 0), at: $0) } == [0, 1, 1, 0])
     }
 
+    @Test func `a title shows while its lines are said, from before the passage or to its end where none is named`() {
+        func shown(_ showing: Story.Title.Showing, at instant: Rational) -> Double {
+            showing.opacity(on: Story.Stage(clock: .at(instant), length: 10, lines: [1..<3, 4..<5, 6..<8]))
+        }
+        let instants: [Rational] = [0, 3.5, 4, 4.5, 5.5, 6, 7]
+        #expect(instants.map { shown(.said(from: nil, until: 1, over: 1), at: $0) } == [1, 0.5, 0, 0, 0, 0, 0])
+        #expect(instants.map { shown(.said(from: 1, until: 2, over: 1), at: $0) } == [0, 0, 0, 0.5, 0.5, 0, 0])
+        #expect(instants.map { shown(.said(from: 2, until: nil, over: 0), at: $0) } == [0, 0, 0, 0, 0, 1, 1])
+        #expect(shown(.said(from: 3, until: nil, over: 0), at: 9) == 0)
+        #expect(shown(.said(from: 0, until: 3, over: 0), at: 9) == 1)
+    }
+
     @Test func `a title leaves with the ink, whatever its showing`() {
         let title = Story.Title([.init("Yard", size: 120, baseline: 540)], .fadingIn(from: 0, over: 1))
         let leaving = Story.Stage(clock: .at(9.5), length: 10)
