@@ -22,6 +22,8 @@
 
         public var way: Story.Transition.Way { base.way }
 
+        public func events(on stage: Story.Stage) -> [Story.Event] { base.events(on: stage) }
+
         public func making(over: [Picture.Element]) -> Picture.Making {
             let making = base.making(over: over)
             return Picture.Making { kept throws(Typesetting.Error) in

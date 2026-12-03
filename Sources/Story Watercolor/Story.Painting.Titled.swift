@@ -25,6 +25,8 @@
 
         public var way: Story.Transition.Way { base.way }
 
+        public func events(on stage: Story.Stage) -> [Story.Event] { base.events(on: stage) }
+
         public func making(over: [Picture.Element]) -> Picture.Making {
             base.making(over: title.elements(ink) + over)
         }

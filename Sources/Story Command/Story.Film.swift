@@ -66,6 +66,9 @@
             film.measures = { mix in
                 let apart = try sound.apart(try told())
                 var lines = Story.Command.level(of: apart.voice, over: apart.under)
+                if let effects = try sound.effects?(try told()) {
+                    lines += Story.Command.effects(effects.effects, under: effects.voice)
+                }
                 if let hearing {
                     // WHY: a hearing that fails is one line of the report; the sound is written all the same.
                     do {
@@ -212,6 +215,11 @@
                 apart: { told in
                     let score = try score(told)
                     return try told.schedule.apart(music: score.music, effects: score.effects, said: try said(told))
+                },
+                effects: { told in
+                    let score = try score(told)
+                    let alone = try told.schedule.apart(music: try Self.silence(like: score.music), effects: score.effects, said: try said(told))
+                    return (alone.voice, alone.under)
                 }
             )
         }
@@ -235,8 +243,19 @@
                 apart: { told in
                     let score = try score(told)
                     return try told.schedule.apart(music: score.played.music, effects: score.played.effects, said: score.said)
+                },
+                effects: { told in
+                    let score = try score(told)
+                    let alone = try told.schedule.apart(music: try Self.silence(like: score.played.music), effects: score.played.effects, said: score.said)
+                    return (alone.voice, alone.under)
                 }
             )
+        }
+
+        /// Silence as long as `signal`, at its rate and on its channels: the music of a mix that is asked for its
+        /// effects alone.
+        static func silence(like signal: Signal<Float>) throws(Signal<Float>.Error) -> Signal<Float> {
+            try Signal<Float>(rate: signal.rate, channels: signal.channels, count: signal.count, repeating: 0)
         }
 
         #if canImport(AVFoundation)

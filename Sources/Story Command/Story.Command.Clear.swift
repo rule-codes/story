@@ -1,5 +1,7 @@
 #if Command
     import Cardinal
+    import Numeric
+    import Ordinal
     import Rational
     public import Signal
     public import Story
@@ -26,6 +28,71 @@
                 "voice over music\t\(decimals(both[both.count / 2], 1)) dB typical, \(decimals(both[both.count / 10], 1)) dB lowest tenth, "
                     + "\(decimals(Double(under) * step, 1)) s of \(decimals(Double(both.count) * step, 1)) s under \(decimals(least, 0)) dB (300-3400 Hz)"
             ]
+        }
+
+        /// The lines of a review that say where each effect begins and how far it lies under the voice there:
+        /// `effects` and `voice` as the mix adds them, the effects alone. An effect begins where the effects' level,
+        /// taken every hundredth of a second, comes up out of silence or rises fourfold in power within eight
+        /// hundredths, no sooner than `apart` seconds after the one before. Each line gives the second it begins
+        /// at; its level over its first three tenths of a second and the voice's over the same stretch, in dB
+        /// against full scale, a silent voice having none; how far its left channel lies over its right, in dB;
+        /// and the frequency at which it is strongest there, found to a cycle between 200 and 8000 cycles a
+        /// second, which for a hiss says little and for a bell says its pitch.
+        public static func effects(_ effects: Signal<Float>, under voice: Signal<Float>, apart: Double = 0.15) -> [Swift.String] {
+            let hertz = effects.rate.frequency.approximation(as: Double.self)
+            let hop = Swift.max(1, Int((hertz / 100).rounded()))
+            func channels(_ signal: Signal<Float>) -> [[Float]] {
+                (0..<Int(bitPattern: signal.channels)).map { signal.channel(Ordinal(UInt($0))) }
+            }
+            /// The mean power of each hundredth of a second of `samples`.
+            func powers(_ samples: [Float]) -> [Double] {
+                (0..<(samples.count / hop)).map { window in
+                    samples[(window * hop)..<((window + 1) * hop)].reduce(0.0) { $0 + Double($1) * Double($1) } / Double(hop)
+                }
+            }
+            func mean(_ powers: ArraySlice<Double>) -> Double {
+                powers.isEmpty ? 0 : powers.reduce(0, +) / Double(powers.count)
+            }
+            func level(_ power: Double) -> Swift.String {
+                power > 1e-12 ? "\(decimals(10 * Double.log10(power), 1)) dB" : "silent"
+            }
+            /// The power of `samples` at `frequency`, by Goertzel's sum.
+            func power(_ samples: ArraySlice<Float>, at frequency: Double) -> Double {
+                let coefficient = 2 * Double.cos(2 * Double.pi * frequency / hertz)
+                var (first, second) = (0.0, 0.0)
+                for sample in samples { (first, second) = (Double(sample) + coefficient * first - second, first) }
+                return first * first + second * second - coefficient * first * second
+            }
+            let sides = channels(effects)
+            let middle = sides.first.map { first in first.indices.map { tick in sides.reduce(Float(0)) { $0 + $1[tick] } / Float(sides.count) } } ?? []
+            let heard = powers(middle)
+            let apiece = sides.map(powers)
+            let said = powers(channels(voice).first ?? [])
+            let floor = 1e-7
+            var lines: [Swift.String] = []
+            var last = -1000
+            for window in heard.indices where heard[window] > floor && window - last >= Int(apart * 100) {
+                let before = heard[Swift.max(0, window - 8)..<window].max() ?? 0
+                guard before <= floor || heard[window] > 4 * before else { continue }
+                // A sound that swells is still one sound: it begins once, where it comes up out of silence.
+                guard before <= floor || window - last >= 30 else { continue }
+                last = window
+                let stretch = window..<Swift.min(window + 30, heard.count)
+                var line = "effect\t\(decimals(Double(window) / 100, 2)) s\t\(level(mean(heard[stretch]))), voice \(level(mean(said[stretch.clamped(to: said.indices)])))"
+                if apiece.count == 2, mean(apiece[1][stretch]) > 0, mean(apiece[0][stretch]) > 0 {
+                    line += ", left \(decimals(10 * Double.log10(mean(apiece[0][stretch]) / mean(apiece[1][stretch])), 1)) dB over right"
+                }
+                let samples = middle[(stretch.lowerBound * hop)..<(stretch.upperBound * hop)]
+                var (strongest, most, frequency) = (0.0, 0.0, 200.0)
+                while frequency <= 8000 {
+                    let found = power(samples, at: frequency)
+                    if found > most { (strongest, most) = (frequency, found) }
+                    frequency *= 1.0025
+                }
+                let near = stride(from: strongest * 0.995, through: strongest * 1.005, by: 0.5).max { power(samples, at: $0) < power(samples, at: $1) } ?? strongest
+                lines.append(line + ", strongest at \(decimals(near, 0)) Hz")
+            }
+            return ["effects\t\(lines.count) begin"] + lines
         }
 
         /// The lines of a review that name the words the mix loses: those of `script` heard in the voice alone,

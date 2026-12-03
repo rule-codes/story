@@ -15,7 +15,18 @@ extension Story {
         /// How the picture of the frame in scope is made, with `over` laid on top: made in that frame's scope, with
         /// what the pictures made before it left.
         func making(over: [Picture.Element]) -> Picture.Making
+
+        /// What happens in the place's picture over a passage on `stage`, each with its instant from the start
+        /// of the passage. A place says this from the stage it is handed, never from the frame in scope: a
+        /// schedule asks it once for the whole passage, with nothing drawn.
+        func events(on stage: Story.Stage) -> [Story.Event]
     }
+}
+
+extension Story.Place {
+
+    /// Nothing happens in a place that says nothing else.
+    public func events(on stage: Story.Stage) -> [Story.Event] { [] }
 }
 
 extension Story.Place {

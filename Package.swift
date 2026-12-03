@@ -122,6 +122,8 @@ let package = Package(
                 .product(name: "ISO 14496-22", package: "iso-14496-22"),
                 .product(name: "Film", package: "film"),
                 .product(name: "Film Command", package: "film"),
+                .product(name: "Numeric", package: "numeric"),
+                .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Rate", package: "rate"),
                 .product(name: "Rational", package: "rational"),
@@ -149,6 +151,7 @@ let package = Package(
             name: "Story Tests",
             dependencies: [
                 .target(name: "Story"),
+                .target(name: "Story Command"),
                 .target(name: "Story Sound"),
                 .target(name: "Story Watercolor"),
                 .product(name: "Dependencies", package: "dependencies"),
