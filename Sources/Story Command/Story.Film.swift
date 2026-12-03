@@ -59,14 +59,33 @@
                     throw Story.Command.Error.decoding(voice)
                 #endif
             }
-            film.sound = { try sound.mix(try told()) }
-            film.ducked = { try sound.ducked(try told()) }
+            film.sound = { () throws(Film::Film.Failure) in
+                do {
+                    return try sound.mix(try told())
+                } catch {
+                    throw Film::Film.Failure(error)
+                }
+            }
+            film.ducked = { () throws(Film::Film.Failure) in
+                do {
+                    return try sound.ducked(try told())
+                } catch {
+                    throw Film::Film.Failure(error)
+                }
+            }
             let script = Transcript.Script(words.script(keys).map { $0.lines.map { $0.joined(separator: " ") }.joined(separator: "\n") }.joined(separator: "\n\n"))
             let language = words.language
-            film.measures = { mix in
-                let apart = try sound.apart(try told())
+            film.measures = { mix async throws(Film::Film.Failure) in
+                let apart: (voice: Signal<Float>, under: Signal<Float>)
+                let effects: (voice: Signal<Float>, effects: Signal<Float>)?
+                do {
+                    apart = try sound.apart(try told())
+                    effects = try sound.effects?(try told())
+                } catch {
+                    throw Film::Film.Failure(error)
+                }
                 var lines = Story.Command.level(of: apart.voice, over: apart.under)
-                if let effects = try sound.effects?(try told()) {
+                if let effects {
                     lines += Story.Command.effects(effects.effects, under: effects.voice)
                 }
                 if let hearing {
