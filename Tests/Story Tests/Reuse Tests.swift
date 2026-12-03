@@ -91,19 +91,20 @@
         }
 
         @Test
-        func `a wash comes from nothing on its passage's first frame and is dry as early as ever`() throws {
+        func `a wash has begun on its passage's first frame, by a frame and no more, and is dry as early as ever`() throws {
             let drop = Watercolor.Wet.Drop(Picture.Plane.Point<2>([0, 0]), rx: 10, ry: 10, start: 0.2, span: 1.6)
             func wet(_ seconds: Rational) -> Watercolor.Wet {
                 Story.Stage(clock: .at(seconds), length: 12).wet([drop], seed: Threefry.Key(seed: 1), frameRate: Motion.Format.wide.rate)
             }
-            #expect(wet(0).untouched)
-            #expect(!wet(0.05).untouched)
+            #expect(!wet(0).untouched)
+            #expect(wet(0).drops.first?.start == -Story.Transition.fallen)
+            #expect(wet(0).spread(wet(0).drops[0]) < 0.05)
             #expect(wet(1.21).dry)
             #expect(!wet(1.1).dry)
         }
 
         @Test
-        func `a wash drains with the ink, and is gone no more than a few frames after it`() throws {
+        func `a wash drains with the ink, and a trace of it is there on the last frame`() throws {
             let drops = (0..<3).map { _ in Watercolor.Wet.Drop(Picture.Plane.Point<2>([0, 0]), rx: 10, ry: 10, start: 0.2, span: 1) }
             let rate = Motion.Format.wide.rate
             for transition in [Story.Transition.page, .calm] {
@@ -111,11 +112,12 @@
                 #expect(wet.drops.first?.sink == 12 - transition.fade)
                 for drop in wet.drops {
                     let sink = try #require(drop.sink)
-                    #expect(drop.drain == transition.draining)
                     #expect(sink >= 12 - transition.fade)
-                    #expect(sink + drop.drain <= 12 - rate.period)
-                    #expect(sink + drop.drain <= 12 - transition.faded + 0.15)
+                    #expect(sink + drop.drain == 12 + Story.Transition.gone)
                 }
+                let last = Story.Stage(clock: .at(12 - rate.period), length: 12).wet(drops, seed: Threefry.Key(seed: 1), frameRate: rate, transition)
+                #expect(!last.untouched)
+                #expect(last.drops.allSatisfy { last.radius($0) < 0.2 * Watercolor.Wet.held })
             }
         }
 

@@ -82,8 +82,13 @@ extension Story.Transition {
     /// How long what stays takes to go, whole, at the end of a passage that drains.
     public static let parting: Rational = 0.25
 
-    /// How long before a passage's end what stays has gone: a frame of most films.
+    /// How long after a passage's end what leaves it last would have gone, washes and what stays alike: a frame
+    /// of most films. The cut takes the last trace of it, so the paper is never bare before the cut.
     public static let gone: Rational = 0.04
+
+    /// How long before a passage's start its first washes fall, where it comes by draining: a frame of most
+    /// films, so that its first frame is not bare paper either.
+    public static let fallen: Rational = 0.04
 
     /// This transition with `rest` kept after a passage's last line before it begins to leave.
     public func rested(_ rest: Rational) -> Self {
@@ -121,10 +126,10 @@ extension Story.Stage {
 
     /// How much shows of what stays under `transition`, washes and lines alike: all of it while the rest leaves,
     /// and to the last frame where the passage holds it or leaves whole; where the passage drains it goes last,
-    /// whole, and is gone on the last frame.
+    /// whole, and a trace of it is still there on the last frame: it would be gone `gone` after the passage's end.
     public func staying(_ transition: Story.Transition) -> Double {
         guard clock.isLive, exit == .drains, let length else { return 1 }
-        return 1 - eased(Easing<Double>.glide, from: length - Story.Transition.parting - Story.Transition.gone, over: Story.Transition.parting)
+        return 1 - eased(Easing<Double>.glide, from: length - Story.Transition.parting + Story.Transition.gone, over: Story.Transition.parting)
     }
 
     /// Where a live passage sits on a frame of `width` under `transition`, or `nil` for a still. The painting

@@ -54,49 +54,49 @@ struct `Way Tests` {
     }
 
     @Test
-    func `in a passage that drains, what stays is whole while the rest goes, and goes last`() {
+    func `in a passage that drains, what stays is whole while the rest goes, and a trace of it is there on the last frame`() {
         let transition = Story.Transition.calm
         #expect(Self.stage(9.5).staying(transition) == 1)
         #expect(Self.stage(9.5).ink(transition) < 0.5)
         #expect(Self.stage(10 - transition.faded).ink(transition) == 0)
-        #expect(Self.stage(10 - transition.faded).staying(transition) > 0)
-        #expect(Self.stage(9.97).staying(transition) == 0)
+        #expect(Self.stage(10 - transition.faded).staying(transition) > 0.5)
+        let last = Self.stage(10 - Motion.Format.wide.rate.period).staying(transition)
+        #expect(last > 0.05 && last < 0.5)
+        #expect(Self.stage(10 + Story.Transition.gone).staying(transition) == 0)
         #expect(Story.Stage.still.staying(transition) == 1)
     }
 
     @Test
-    func `a transition that rests does not begin to leave until what was said has stood`() {
-        let rested = Story.Transition.calm.rested(0.45)
-        // The last line ends 1.2 s before the passage does: the rest is kept, and the leaving is shorter.
-        let late = Self.stage(9, lines: [8..<8.8])
-        #expect(late.sink(rested) == 9.25)
-        #expect(late.ink(rested) == 1)
-        #expect(late.draining(rested) == 10 - rested.faded - 9.25)
-        // It ends 0.8 s before: the passage still takes its least time to leave.
-        let short = Self.stage(9, lines: [8..<9.2])
-        #expect(short.sink(rested) == 10 - rested.faded - Story.Transition.least)
-        // It ends long before: the passage leaves as it would without a rest.
-        let early = Self.stage(9, lines: [1..<2])
-        #expect(early.sink(rested) == 10 - rested.fade)
-        #expect(early.sink(.calm) == late.sink(.calm))
+    func `the words said over a passage stay to its last frame where it is washed over, and fade before a cut where it drains`() {
+        let last = 10 - Motion.Format.wide.rate.period
+        #expect(Self.stage(last, exit: .washes).words == 1)
+        #expect(Self.stage(last, exit: .drains).words < 0.2)
+        #expect(Self.stage(last, exit: .holds).words < 0.2)
+        #expect(Self.stage(5, exit: .drains).words == 1)
     }
 
     @Test
-    func `a wash down the page covers none of it at first and all of it at the end, and never runs back`() throws {
+    func `a title that fades out stays to the last frame of a passage that is washed over`() {
+        let showing = Story.Title.Showing.fadingOut(before: 0.4, over: 0.8)
+        #expect(showing.opacity(on: Self.stage(9.9, exit: .washes)) == 1)
+        #expect(showing.opacity(on: Self.stage(9.9, exit: .drains)) == 0)
+        #expect(showing.opacity(on: Self.stage(9.9, exit: .holds)) == 0)
+    }
+
+    @Test
+    func `the wash's edge is wet while it runs and dry as it leaves the page, and the words said lie over it`() {
         let format = Motion.Format.wide
-        let height = format.size.height.underlying
-        let width = format.size.width.underlying
-        func onPage(_ progress: Double) -> [Double] {
-            Story.Transition.Wash.front(progress, on: format).outline(0).filter { $0[0] >= 0 && $0[0] <= width && $0[1] > -height }.map { $0[1] }
-        }
-        #expect(try #require(onPage(0).max()) < 0)
-        #expect(try #require(onPage(1).min()) > height)
-        let edges = stride(from: 0.0, through: 1.0, by: 0.05).map { Story.Transition.Wash.edge($0, on: format) }
-        #expect(zip(edges, edges.dropFirst()).allSatisfy { $0 < $1 })
-        #expect(Story.Transition.Wash.progress(at: 0) == 0)
-        let run = stride(from: 0, to: 33, by: 1).compactMap { Story.Transition.Wash.progress(at: Rational($0) * format.rate.period) }
-        #expect(zip(run, run.dropFirst()).allSatisfy { $0 < $1 })
-        #expect(Story.Transition.Wash.progress(at: Story.Transition.Wash.span) == nil)
+        #expect(Story.Transition.Wash.wetness(0.5) == 1)
+        #expect(Story.Transition.Wash.wetness(1) == 0)
+        let words: [Picture.Element] = [.layer(Picture.Layer(Picture(), opacity: 0.5))]
+        let washed = Story.Transition.Wash.picture(of: Picture(), over: Picture(), at: 0.5, on: format, words: words)
+        #expect(washed.elements.last == words.last)
+        #expect(washed.elements.count == 4)
+        // The words of the passage before lie over its last frame and under the wash: whole as it sets off, gone long before the foot.
+        let leaving = Story.Transition.Wash.picture(of: Picture(), over: Picture(), at: 0.5, on: format, leaving: words)
+        #expect(leaving.elements[1] == words[0] && leaving.elements.count == 4)
+        #expect(Story.Transition.Wash.left(0) == 1 && Story.Transition.Wash.left(0.3) == 0)
+        #expect(Story.Transition.Wash.settled(0.5) == 0 && Story.Transition.Wash.settled(1) == 1)
     }
 
     @Test

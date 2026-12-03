@@ -74,9 +74,10 @@ extension Story.Stage {
         return 1 - eased(Easing<Double>.depart, from: length - 0.8, over: 0.65)
     }
 
-    /// Subtitle opacity multiplier, fading out near the end of a finite passage.
+    /// Subtitle opacity multiplier, fading out near the end of a finite passage. A passage that leaves whole
+    /// keeps its words to its last frame: they go when the passage is washed over.
     public var words: Double {
-        guard clock.isLive, let length else { return 1 }
+        guard clock.isLive, !exit.whole, let length else { return 1 }
         return 1 - eased(Easing<Double>.depart, from: length - 0.3, over: 0.28)
     }
 

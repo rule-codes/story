@@ -27,10 +27,12 @@
             length != nil && !exit.whole && !staying
         }
 
-        /// Builds a timed ``Watercolor/Wet`` bleed for `drops`, each begun ``lead`` early but none before the first
-        /// frame, dry when it would have been, and draining with the ink under `transition`, done before the final
-        /// frame at `frameRate`. The washes of a layer that is `staying` do not drain, and those that `down(_:staying:)`
-        /// names are dry from the first frame.
+        /// Builds a timed ``Watercolor/Wet`` bleed for `drops`, each begun ``lead`` early but none more than
+        /// `Story.Transition.fallen` before the first frame, dry when it would have been, and draining from when the
+        /// ink begins to leave under `transition` until `Story.Transition.gone` after the passage's end: a trace of
+        /// each wash is there on the first frame and on the last, so no frame of bare paper stands between two
+        /// passages. The washes of a layer that is `staying` do not drain, and those that `down(_:staying:)` names
+        /// are dry from the first frame.
         public func wet(
             _ drops: [Watercolor.Wet.Drop],
             seed: Threefry.Key,
@@ -44,16 +46,17 @@
                 var drop = drop
                 if let start = drop.start {
                     let dry = Swift.max(start - Self.lead + drop.span, 0.3)
-                    let begun = Swift.max(start - Self.lead, 0)
+                    let begun = Swift.max(start - Self.lead, -Story.Transition.fallen)
                     drop.span = dry - begun
                     drop.start = down(begun, staying: staying) ? -drop.span : begun
                 }
                 drop.drain = draining
                 if sinks(staying: staying), let leaving = sink(transition), let length {
-                    drop.sink = Swift.min(
-                        leaving + delay + 0.03 * Rational(index),
-                        length - frameRate.period - drop.drain
-                    )
+                    // Each wash begins to sink a little after the one before it, and all are gone together.
+                    let gone = length + Story.Transition.gone
+                    let sinking = Swift.min(leaving + delay + 0.03 * Rational(index), gone - 2 * frameRate.period)
+                    drop.sink = sinking
+                    drop.drain = gone - sinking
                 } else {
                     drop.sink = nil
                 }

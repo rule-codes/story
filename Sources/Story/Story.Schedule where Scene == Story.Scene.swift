@@ -113,14 +113,17 @@ extension Story.Schedule where Scene == Story.Scene {
     /// How much of each word of `subtitle`, the lines of beat `index`, shows at `clock` seconds into the beat,
     /// on a stage whose words fade with it: a line's words come in from a little before it is heard, one after
     /// another, and stay until the next line's come in; the last line's stay until the beat ends, and for good
-    /// in a beat that rests.
+    /// in a beat that rests, and to the last frame of a beat whose passage leaves whole, washed over.
     func subtitled(_ index: Ordinal, _ subtitle: Titling.Subtitle, at clock: Rational) -> Titling.Subtitle.Moment {
         let timed = self[index]
         let start = timed.lifetime.lowerBound
         let lines = timed.content.lines.layers.map { ($0.lifetime.lowerBound - start)..<($0.lifetime.upperBound - start) }
         let rests = timed.content.beat.rests
         let times = Story.Stage.cues(lines)
-        let ink = rests ? 1 : Story.Stage(clock: .at(clock), length: timed.lifetime.upperBound - start).words
+        let position = Int(bitPattern: index)
+        let ends = position + 1 == beats.layers.count || !beats.layers[position + 1].content.beat.continues
+        let exit: Story.Transition.Way = ends ? way(after: position) : .drains
+        let ink = rests ? 1 : Story.Stage(clock: .at(clock), length: timed.lifetime.upperBound - start, exit: exit).words
         return Titling.Subtitle.Moment(
             subtitle.words.map { word in
                 guard times.indices.contains(word.line) else { return 0 }
@@ -152,22 +155,40 @@ extension Story.Schedule where Scene == Story.Scene {
                     let subtitle = try Titling.Subtitle(timed.content.lines.layers.map(\.content.words), at: place, style: style)
                     let scene = timed.content.beat.scene
                     let before = self.before(index, at: rate)
+                    // The words that stand on the last frame of the passage before: they go as the wash sets in.
+                    var said: (lines: Titling.Subtitle, moment: Titling.Subtitle.Moment)?
+                    if before != nil, let age = self.last(Ordinal(UInt(position - 1)), at: rate) {
+                        let lines = try Titling.Subtitle(beats.layers[position - 1].content.lines.layers.map(\.content.words), at: place, style: style)
+                        said = (lines, self.subtitled(Ordinal(UInt(position - 1)), lines, at: age))
+                    }
+                    let leaving = said
                     return { frame, kept throws(Typesetting.Error) in
                         let age = rate.start(of: Integer(Int(bitPattern: frame.position)))
-                        let over = Picture(subtitle, at: self.subtitled(index, subtitle, at: age)).elements
+                        let lines = self.subtitled(index, subtitle, at: age)
+                        let over = Picture(subtitle, at: lines).elements
                         let moment = self.moment(index, at: age)
                         let picture = withDependencies {
                             $0.font = face
                         } operation: {
                             Result { () throws(Typesetting.Error) -> Picture in
-                                let next = try scene.picture(moment, format, over, kept)
                                 // A passage that is washed in lies over the last frame of the one before, as far as the wash has run.
-                                guard let before, let progress = Story.Transition.Wash.progress(at: age) else { return next }
+                                guard let before, let progress = Story.Transition.Wash.progress(at: age) else {
+                                    return try scene.picture(moment, format, over, kept)
+                                }
+                                let next = try scene.picture(moment, format, [], kept)
                                 let last = kept.value { Story.Transition.Wash.Last() }
                                 let under = try last.picture(before: index) { kept throws(Typesetting.Error) in
                                     try before.scene.picture(before.moment, format, [], kept)
                                 }
-                                return Story.Transition.Wash.picture(of: next, over: under, at: progress, on: format)
+                                // The lines said now are read from their first word: they lie over the wash, not under it,
+                                // and their band comes with them, or as the wash reaches the foot.
+                                var coming = lines
+                                coming.band = Swift.max(Story.Transition.Wash.settled(progress), Swift.min(1, lines.words.max() ?? 0))
+                                let left = Story.Transition.Wash.left(progress)
+                                let going: [Picture.Element] = leaving.map { said in
+                                    Picture(said.lines, at: Titling.Subtitle.Moment(said.moment.words.map { $0 * left }, band: said.moment.band * left)).elements
+                                } ?? []
+                                return Story.Transition.Wash.picture(of: next, over: under, at: progress, on: format, words: Picture(subtitle, at: coming).elements, leaving: going)
                             }
                         }
                         return try picture.get()
