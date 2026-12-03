@@ -103,6 +103,13 @@ extension Story.Beat {
         return beat
     }
 
+    /// This beat without subtitles: its place shows what is said, as titles that stand while their lines are said.
+    public func unsubtitled() -> Self {
+        var beat = self
+        beat.subtitled = false
+        return beat
+    }
+
     /// This beat under `name`, where two beats say the same words.
     public func named(_ name: Swift.String) -> Self {
         var beat = self

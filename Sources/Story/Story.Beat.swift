@@ -18,6 +18,8 @@ extension Story {
         public var anchor: Story.Anchor?
         /// The way the beat gives way to the next, or nil for its place's own.
         public var way: Story.Transition.Way?
+        /// Whether the beat's lines are set as subtitles; a beat whose place shows them as titles goes without.
+        public var subtitled: Bool = true
 
         public init(
             _ words: Swift.String,
