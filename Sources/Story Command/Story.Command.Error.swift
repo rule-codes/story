@@ -27,8 +27,25 @@
             case decoding(Path)
             /// A recorded voice could not be heard, with the reason.
             case hearing(any Swift.Error)
+            /// The film's sound could not be made, with the reason.
+            case sound(any Swift.Error)
             /// A heard file could not be written.
             case write(File.System.Write.Atomic.Error)
+        }
+    }
+
+    extension Story.Command.Error {
+        /// `error` as a failure of the film's sound: itself where it is already one of these, else `.sound(error)`.
+        static func sounding(_ error: any Swift.Error) -> Self {
+            (error as? Self) ?? .sound(error)
+        }
+
+        /// The error a film reports for this one: the reason of a sound or a hearing that failed, else this error.
+        var reason: any Swift.Error {
+            switch self {
+            case .sound(let reason), .hearing(let reason): reason
+            default: self
+            }
         }
     }
 #endif

@@ -166,12 +166,12 @@ struct `Schedule Tests` {
     @Test
     func `a line is found where it is heard, through the beats that share its words`() throws {
         let schedule = Self.schedule
-        let first = try #require(schedule.said("two", line: 0))
-        let second = try #require(schedule.said("two", line: 1))
+        let first = try #require(schedule.said("two", line: Ordinal(0)))
+        let second = try #require(schedule.said("two", line: Ordinal(1)))
         #expect(first == schedule.beats.layers[1].content.lines.layers[0].lifetime)
         #expect(second == schedule.beats.layers[2].content.lines.layers[0].lifetime)
         #expect(first.upperBound <= second.lowerBound)
-        #expect(schedule.said("two", line: 2) == nil)
-        #expect(schedule.said("none", line: 0) == nil)
+        #expect(schedule.said("two", line: Ordinal(2)) == nil)
+        #expect(schedule.said("none", line: Ordinal(0)) == nil)
     }
 }

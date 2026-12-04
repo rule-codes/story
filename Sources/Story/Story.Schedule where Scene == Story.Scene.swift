@@ -93,22 +93,6 @@ extension Story.Schedule where Scene == Story.Scene {
     }
 }
 
-extension Story.Stage {
-    /// How long before its line a word comes in.
-    public static var inking: Rational { 0.12 }
-
-    /// When the words of each of `lines` stand on the frame: from a little before the line is heard until the
-    /// next line's words come in, and never less than a fifth of a second. The last line's words have no end
-    /// of their own (nil): they stay until their passage leaves.
-    public static func cues(_ lines: [Range<Rational>]) -> [(from: Rational, until: Rational?)] {
-        lines.indices.map { line in
-            let from = lines[line].lowerBound - inking
-            guard line + 1 < lines.count else { return (from, nil) }
-            return (from, Swift.max(from + 0.2, lines[line + 1].lowerBound - inking))
-        }
-    }
-}
-
 extension Story.Schedule where Scene == Story.Scene {
     /// How much of each word of `subtitle`, the lines of beat `index`, shows at `clock` seconds into the beat,
     /// on a stage whose words fade with it: a line's words come in from a little before it is heard, one after
@@ -198,5 +182,42 @@ extension Story.Schedule where Scene == Story.Scene {
             )
         }
         return Film::Film.Cut(format, over: ground, parts: Timeline.Stack(parts), proofs: Film::Film.Cut.Proofs(parts: proofs(rate: rate)))
+    }
+}
+
+extension Story.Schedule where Scene == Story.Scene {
+
+    /// What happens in the picture of the beat named `name`, as its place says, at the instants of the film, in
+    /// order: only what happens while the beat is on screen. A place counts from the start of its passage, so
+    /// what a beat that continues a passage shows is found under that beat's own name.
+    public func events(in name: Swift.String) -> [Story.Event] {
+        guard let index = index(of: name) else { return [] }
+        let layers = beats.layers
+        let timed = layers[Int(bitPattern: index)]
+        let origin = layers[Int(bitPattern: passage(of: index).lowerBound)].lifetime.lowerBound
+        return timed.content.beat.scene.events(moment(index, at: nil).stage)
+            .map { event in
+                var event = event
+                event.at += origin
+                return event
+            }
+            .filter { timed.lifetime.contains($0.at) }
+            .sorted { $0.at < $1.at }
+    }
+
+    /// The instants of the film at which `what` happens in the picture of the beat named `name`, in order; none
+    /// where the beat's place never says so.
+    public func happened(_ what: some Hashable & Sendable, in name: Swift.String) -> [Rational] {
+        events(in: name).filter { $0.names(what) }.map(\.at)
+    }
+
+    /// The instants of the film at which one passage gives way to the next by `way`, in order: the start of each
+    /// passage that comes so. A wash runs down the page from there for `Story.Transition.Wash.span`.
+    public func turned(by way: Story.Transition.Way) -> [Rational] {
+        let layers = beats.layers
+        return layers.indices.dropFirst().compactMap { position in
+            guard !layers[position].content.beat.continues, self.way(after: position - 1) == way else { return nil }
+            return layers[position].lifetime.lowerBound
+        }
     }
 }

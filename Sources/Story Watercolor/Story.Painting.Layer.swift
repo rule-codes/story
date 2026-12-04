@@ -37,7 +37,7 @@
     extension Story.Painting.Layer: Watercolor.Painting {
         public func paint(on sheet: inout Watercolor.Sheet) {
             let wet = wash.map {
-                stage.wet($0.drops, seed: Threefry.Key(seed: $0.seed), frameRate: format.rate, sink: $0.sink, transition, staying: stays)
+                stage.wet($0.drops, seed: Threefry.Key(seed: $0.seed), frameRate: format.rate, sink: $0.sink, transition, washes: stays ? .kept : .released)
             }
             sheet.timed(stage, camera, depth: depth, wet: wet, lasting: stays ? stage.staying(transition) : nil) { sheet in
                 if stays, stage.held {

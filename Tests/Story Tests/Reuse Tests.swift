@@ -128,10 +128,10 @@
             let key = Threefry.Key(seed: 1)
             func stage(_ exit: Story.Transition.Way) -> Story.Stage { Story.Stage(clock: .at(11.9), length: 12, exit: exit) }
             for way in Story.Transition.Way.allCases {
-                #expect(stage(way).wet(drops, seed: key, frameRate: rate, .calm, staying: true).dry)
+                #expect(stage(way).wet(drops, seed: key, frameRate: rate, .calm, washes: .kept).dry)
                 #expect(stage(way).wet(drops, seed: key, frameRate: rate, .calm).dry == way.whole)
                 #expect(stage(way).sinks() == !way.whole)
-                #expect(!stage(way).sinks(staying: true))
+                #expect(!stage(way).sinks(washes: .kept))
             }
             #expect(!Story.Stage(clock: .at(5), length: nil).sinks())
         }
@@ -143,8 +143,8 @@
             let rate = Motion.Format.wide.rate
             let key = Threefry.Key(seed: 1)
             func stage(_ entry: Story.Transition.Way) -> Story.Stage { Story.Stage(clock: .at(0), length: 12, entry: entry) }
-            #expect(stage(.drains).wet([early], seed: key, frameRate: rate, .calm, staying: true).untouched)
-            #expect(stage(.holds).wet([early], seed: key, frameRate: rate, .calm, staying: true).dry)
+            #expect(stage(.drains).wet([early], seed: key, frameRate: rate, .calm, washes: .kept).untouched)
+            #expect(stage(.holds).wet([early], seed: key, frameRate: rate, .calm, washes: .kept).dry)
             #expect(stage(.holds).wet([early], seed: key, frameRate: rate, .calm).untouched)
             #expect(stage(.washes).wet([early], seed: key, frameRate: rate, .calm).dry)
             #expect(stage(.washes).wet([late], seed: key, frameRate: rate, .calm).untouched)

@@ -219,12 +219,19 @@ extension Story.Schedule {
     /// The instants of the film over which line `line` of the words under `key` is heard, counted through every
     /// beat that says those words; nil where no beat says that line. What follows a spoken line, a note or an
     /// effect, is set on this, so it stays with its line when the film's timing moves.
-    public func said(_ key: Swift.String, line: Int) -> Range<Rational>? {
+    public func said(_ key: Swift.String, line: Ordinal) -> Range<Rational>? {
+        let position = Int(bitPattern: line)
         for timed in beats.layers where timed.content.beat.words == key {
             let lines = timed.content.lines.layers
-            let index = line - (timed.content.beat.lines?.lowerBound ?? 0)
+            let index = position - (timed.content.beat.lines?.lowerBound ?? 0)
             if lines.indices.contains(index) { return lines[index].lifetime }
         }
         return nil
+    }
+
+    @available(*, deprecated, message: "rewrite: said($0, line: Ordinal(UInt($1)))")
+    public func said(_ key: Swift.String, line: Int) -> Range<Rational>? {
+        guard line >= 0 else { return nil }
+        return said(key, line: Ordinal(UInt(line)))
     }
 }
