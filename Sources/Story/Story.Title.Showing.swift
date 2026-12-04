@@ -29,13 +29,11 @@ extension Story.Title.Showing {
             shown = Double(length - before - t) / Double(span)
 
         case .between(let from, let until, let span):
-            // A span of nothing is a cut: there from `from` and gone at `until`.
             guard span > 0 else { return t >= from && t < until ? 1 : 0 }
             shown = Swift.min(Double(t - from), Double(until - t)) / Double(span)
 
         case .said(let from, let until, let span):
             let lines = stage.lines
-            // A line the passage does not have never starts: words from it are not shown, words until it stay.
             let start = from.map { lines.indices.contains($0) ? lines[$0].lowerBound : nil }
             let end = until.flatMap { lines.indices.contains($0) ? lines[$0].lowerBound : nil }
             if case .some(.none) = start { return 0 }
