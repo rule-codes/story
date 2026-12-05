@@ -67,10 +67,10 @@ extension Story.Camera {
     public func view(of format: Motion.Format) -> Picture.Plane.Rectangle {
         let (width, height) = (format.size.width.underlying / zoom, format.size.height.underlying / zoom)
         return Picture.Plane.Rectangle(
-            x: .init(subject[0] - width / 2),
-            y: .init(subject[1] - height / 2),
-            width: .init(width),
-            height: .init(height)
+            x: .quantized(subject[0] - width / 2),
+            y: .quantized(subject[1] - height / 2),
+            width: .quantized(width),
+            height: .quantized(height)
         )
     }
 }
