@@ -20,7 +20,7 @@ let package = Package(
             enabledTraits: ["Sound"]
         ),
         .trait(
-            name: "Dictation",
+            name: "TranscriptDictation",
             description: "Story Transcript Dictation: a recorded voice heard by the device's dictation with swift-transcript-dictation, for a film's command",
             enabledTraits: ["Command"]
         ),
@@ -43,7 +43,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "PNG", "Store"]),
         .package(url: "https://github.com/rule-codes/watercolor", branch: "main"),
         .package(url: "https://github.com/rule-codes/sound", branch: "main", traits: ["File", "Decoding"]),
-        .package(url: "https://github.com/rule-codes/interface", branch: "main", traits: ["Dependencies"]),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/itu-r-bs-1770", branch: "main", traits: ["Signal"]),

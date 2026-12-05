@@ -9,14 +9,17 @@
             private let kept = Mutex<Value?>(nil)
 
             init() {}
+        }
+    }
 
-            func made(_ make: () throws -> Value) throws -> Value {
-                try kept.withLock { kept in
-                    if let kept { return kept }
-                    let value = try make()
-                    kept = value
-                    return value
-                }
+    extension Story.Command.Once {
+
+        func made<Failure: Swift.Error>(_ make: () throws(Failure) -> Value) throws(Failure) -> Value {
+            try kept.withLock { (kept: inout Value?) throws(Failure) -> Value in
+                if let kept { return kept }
+                let value = try make()
+                kept = value
+                return value
             }
         }
     }

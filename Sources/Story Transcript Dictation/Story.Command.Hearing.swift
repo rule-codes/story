@@ -1,4 +1,4 @@
-#if Dictation && canImport(Speech) && canImport(AVFAudio)
+#if TranscriptDictation && canImport(Speech) && canImport(AVFAudio)
     public import Story
     public import Story_Command
     import Transcript

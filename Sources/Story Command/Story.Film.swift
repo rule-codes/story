@@ -50,27 +50,32 @@
                 try Story.Command.path(Swift.String(text))
             }
             let read = try heard.flatMap { heard throws(Story.Command.Error) in try recorded(heard, words: words) }
-            @Sendable func told() throws -> Story.Command.Told<Theme> {
-                guard let voice else { throw Story.Command.Error.setting("voice") }
+            @Sendable func told() throws(Story.Command.Error) -> Story.Command.Told<Theme> {
+                guard let voice else { throw .setting("voice") }
                 #if canImport(AVFoundation)
-                    let take = try Signal<Float>(decoding: voice, rate: try Rate(48000))
+                    let take: Signal<Float>
+                    do {
+                        take = try Signal<Float>(decoding: voice, rate: try Rate(48000))
+                    } catch {
+                        throw .sound(error)
+                    }
                     return Story.Command.Told(schedule: schedule, read: read, voice: take, tracks: tracks)
                 #else
-                    throw Story.Command.Error.decoding(voice)
+                    throw .decoding(voice)
                 #endif
             }
             film.sound = { () throws(Film::Film.Failure) in
-                do {
+                do throws(Story.Command.Error) {
                     return try sound.mix(try told())
                 } catch {
-                    throw Film::Film.Failure(error)
+                    throw Film::Film.Failure(error.reason)
                 }
             }
             film.ducked = { () throws(Film::Film.Failure) in
-                do {
+                do throws(Story.Command.Error) {
                     return try sound.ducked(try told())
                 } catch {
-                    throw Film::Film.Failure(error)
+                    throw Film::Film.Failure(error.reason)
                 }
             }
             let script = Transcript.Script(words.script(keys).map { $0.lines.map { $0.joined(separator: " ") }.joined(separator: "\n") }.joined(separator: "\n\n"))
@@ -78,11 +83,11 @@
             film.measures = { mix async throws(Film::Film.Failure) in
                 let apart: (voice: Signal<Float>, under: Signal<Float>)
                 let effects: (voice: Signal<Float>, effects: Signal<Float>)?
-                do {
+                do throws(Story.Command.Error) {
                     apart = try sound.apart(try told())
                     effects = try sound.effects?(try told())
                 } catch {
-                    throw Film::Film.Failure(error)
+                    throw Film::Film.Failure(error.reason)
                 }
                 var lines = Story.Command.level(of: apart.voice, over: apart.under)
                 if let effects {
@@ -90,11 +95,11 @@
                 }
                 if let hearing {
                     // WHY: a hearing that fails is one line of the report; the sound is written all the same.
-                    do {
+                    do throws(Story.Command.Error) {
                         let clear = try await hearing.heard(apart.voice, language)
                         lines += Story.Command.lost(script, clear: clear, mixed: try await hearing.heard(mix, language))
                     } catch {
-                        lines.append("lost\tnot heard: \(error)")
+                        lines.append("lost\tnot heard: \(error.reason)")
                     }
                 }
                 return lines
@@ -137,12 +142,13 @@
             let language = try words(language: request.value("language")).language
             let voice = try Story.Command.path(take)
             #if canImport(AVFoundation)
-                let transcript: Transcript
+                let sound: Signal<Float>
                 do {
-                    transcript = try await hearing.heard(try Signal<Float>(decoding: voice, rate: try Rate(48000)), language)
+                    sound = try Signal<Float>(decoding: voice, rate: try Rate(48000))
                 } catch {
                     throw .hearing(error)
                 }
+                let transcript = try await hearing.heard(sound, language)
                 do throws(File.System.Write.Atomic.Error) {
                     try File(path).write.atomic(Transcript.Heard(transcript).json.span)
                 } catch {
@@ -214,14 +220,24 @@
 
         /// The sound of a film whose music is played to its schedule. The score is played once for a run of the
         /// command, whatever of the sound is asked for.
-        public func sound(_ played: @escaping @Sendable (Story.Schedule<Story.Scene, Theme>, Rate) throws -> Played) -> Sounding {
-            @Sendable func said(_ told: Story.Command.Told<Theme>) throws -> Signal<Float> {
-                guard let read = told.read else { return try told.schedule.spoken(told.voice) }
-                return try read.spoken(told.voice, length: read.length)
+        public func sound<Failure: Swift.Error>(
+            _ played: @escaping @Sendable (Story.Schedule<Story.Scene, Theme>, Rate) throws(Failure) -> Played
+        ) -> Sounding {
+            @Sendable func said(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> Signal<Float> {
+                do throws(Signal<Float>.Error) {
+                    guard let read = told.read else { return try told.schedule.spoken(told.voice) }
+                    return try read.spoken(told.voice, length: read.length)
+                } catch {
+                    throw .sound(error)
+                }
             }
             let once = Story.Command.Once<Played>()
-            @Sendable func score(_ told: Story.Command.Told<Theme>) throws -> Played {
-                try once.made { try played(told.schedule, told.voice.rate) }
+            @Sendable func score(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> Played {
+                do throws(Failure) {
+                    return try once.made { () throws(Failure) -> Played in try played(told.schedule, told.voice.rate) }
+                } catch {
+                    throw .sound(error)
+                }
             }
             return Sounding(
                 mix: { told in
@@ -244,11 +260,21 @@
         }
 
         /// The sound of a film that follows its read, its music played to the read's own words.
-        public func sound(read played: @escaping @Sendable (Story.Read, Rate) throws -> Played) -> Sounding {
+        public func sound<Failure: Swift.Error>(read played: @escaping @Sendable (Story.Read, Rate) throws(Failure) -> Played) -> Sounding {
             let once = Story.Command.Once<Played>()
-            @Sendable func score(_ told: Story.Command.Told<Theme>) throws -> (played: Played, said: Signal<Float>) {
-                guard let read = told.read else { throw Story.Command.Error.tempo }
-                return (try once.made { try played(read, told.voice.rate) }, try read.spoken(told.voice, length: read.length))
+            @Sendable func score(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> (played: Played, said: Signal<Float>) {
+                guard let read = told.read else { throw .tempo }
+                let score: Played
+                do throws(Failure) {
+                    score = try once.made { () throws(Failure) -> Played in try played(read, told.voice.rate) }
+                } catch {
+                    throw .sound(error)
+                }
+                do throws(Signal<Float>.Error) {
+                    return (score, try read.spoken(told.voice, length: read.length))
+                } catch {
+                    throw .sound(error)
+                }
             }
             return Sounding(
                 mix: { told in
@@ -281,11 +307,15 @@
             /// The sound of a film whose music is cut from recorded tracks, `--set tracks=<file>,...`, one for each of
             /// `themes` in order, laid by `motifs`.
             public func sound(tracks themes: [Theme], motifs: [Theme: Story.Motif]) -> Sounding {
-                @Sendable func laid(_ told: Story.Command.Told<Theme>) throws -> [Theme: Signal<Float>] {
-                    guard told.tracks.count == themes.count else { throw Story.Command.Error.setting("tracks") }
+                @Sendable func laid(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> [Theme: Signal<Float>] {
+                    guard told.tracks.count == themes.count else { throw .setting("tracks") }
                     var laid: [Theme: Signal<Float>] = [:]
                     for (theme, track) in zip(themes, told.tracks) {
-                        laid[theme] = try Signal<Float>(decoding: track, rate: told.voice.rate)
+                        do {
+                            laid[theme] = try Signal<Float>(decoding: track, rate: told.voice.rate)
+                        } catch {
+                            throw .sound(error)
+                        }
                     }
                     return laid
                 }

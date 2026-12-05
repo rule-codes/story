@@ -121,6 +121,22 @@ extension Story.Stage {
     }
 }
 
+extension Story.Stage {
+    /// How long before its line a word comes in.
+    public static var inking: Rational { 0.12 }
+
+    /// When the words of each of `lines` stand on the frame: from a little before the line is heard until the
+    /// next line's words come in, and never less than a fifth of a second. The last line's words have no end
+    /// of their own (nil): they stay until their passage leaves.
+    public static func cues(_ lines: [Range<Rational>]) -> [(from: Rational, until: Rational?)] {
+        lines.indices.map { line in
+            let from = lines[line].lowerBound - inking
+            guard line + 1 < lines.count else { return (from, nil) }
+            return (from, Swift.max(from + 0.2, lines[line + 1].lowerBound - inking))
+        }
+    }
+}
+
 extension Story {
     static func evaluated(_ easing: Easing<Double>, at instant: Rational, from start: Rational, over span: Rational) -> Double {
         easing.evaluated(at: Double(instant - start), from: 0, over: Double(span))
