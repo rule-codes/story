@@ -5,11 +5,11 @@
     public import ISO_14496_22
     import Path
     public import Picture
-    import RFC_5646
+    import IETF_RFC_5646
     public import Rate
     public import Signal
     import Sound
-    import Sound_Decoding
+    import Sound_AVFoundation
     public import Story
     import Story_Sound
     public import Titling

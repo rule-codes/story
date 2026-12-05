@@ -1,5 +1,5 @@
 import Ordinal
-public import RFC_5646
+public import IETF_RFC_5646
 
 extension Story {
 

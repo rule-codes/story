@@ -1,5 +1,5 @@
 #if Command
-    public import RFC_5646
+    public import IETF_RFC_5646
     public import Signal
     public import Story
     public import Transcript
