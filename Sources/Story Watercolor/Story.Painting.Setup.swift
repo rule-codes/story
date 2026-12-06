@@ -13,6 +13,7 @@
             public var shots: [Story.Camera.Shot]?
             public var pen: Watercolor.Pen?
             public var vignette: Watercolor.Vignette?
+            public var lie: Story.Lie?
 
             public init() {}
         }
@@ -29,6 +30,7 @@
             merged.shots = other.shots ?? shots
             merged.pen = other.pen ?? pen
             merged.vignette = other.vignette ?? vignette
+            merged.lie = other.lie ?? lie
             return merged
         }
     }

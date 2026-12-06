@@ -287,6 +287,21 @@ extension `Place Tests` {
         #expect(camera.transform(depth: 1) == expected)
     }
 
+    @Test
+    func `a camera with a lie lays what it frames smaller and moved on the frame`() {
+        let rig = Story.Camera.Rig.window(.wide)
+        let subject = Picture.Plane.Point<2>([300, 900])
+        let shots = [Story.Camera.Shot(at: 0, zoom: 1.2, subject: subject)]
+        var camera = Story.Camera(rig, push: 0, shots: shots, at: 0)
+        camera.lie = Story.Lie(scale: 0.5, offset: .init(x: 40, y: 200))
+        let expected = Picture.Transform(rows: [
+            [0.6, 0, 0.5 * (960 - 300 * 1.2) + 40],
+            [0, 0.6, 0.5 * (540 - 900 * 1.2) + 200],
+        ])
+        #expect(camera.transform(depth: 1) == expected)
+        #expect(Story.Lie.asMade.transform == Picture.Transform(rows: [[1, 0, 0], [0, 1, 0]]))
+    }
+
     @Test func `a title fades in from its moment, out before the passage's end, and is whole on a still`() {
         func shown(_ showing: Story.Title.Showing, at instant: Rational) -> Double {
             showing.opacity(on: Story.Stage(clock: .at(instant), length: 10))

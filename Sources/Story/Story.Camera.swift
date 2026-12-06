@@ -20,6 +20,8 @@ extension Story {
         /// The zoom the texture of every plane is held at, whatever the push and the zoom, so that a plane's
         /// grain belongs to its painting and not to the frame; nil for a texture that follows the camera.
         public var held: Double?
+        /// How the painting lies on the frame, after the camera has moved it: as made unless a place says otherwise.
+        public var lie: Story.Lie = .asMade
 
         public init(
             push: Double,
@@ -91,8 +93,8 @@ extension Story.Camera {
         let shiftX = heldX - held0X * zoom
         let shiftY = heldY - held0Y * zoom
         return Picture.Transform(rows: [
-            [scale * zoom, 0, movedX * zoom + shiftX],
-            [0, scale * zoom, movedY * zoom + shiftY],
+            [lie.scale * scale * zoom, 0, lie.scale * (movedX * zoom + shiftX) + lie.offset.x],
+            [0, lie.scale * scale * zoom, lie.scale * (movedY * zoom + shiftY) + lie.offset.y],
         ])
     }
 }

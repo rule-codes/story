@@ -71,6 +71,12 @@
             setting { $0.vignette = vignette }
         }
 
+        /// This scene laid on the frame as `lie` says: its paintings and the vignette it sets, both given as they
+        /// were made.
+        public func lying(_ lie: Story.Lie) -> Self {
+            setting { $0.lie = lie }
+        }
+
         /// This scene with its paintings started `seconds` into the pen's run, its setup kept.
         public func pen(_ seconds: Rational) -> Self {
             Self(Watercolor.Group(content.pen(seconds)), setup: setup)

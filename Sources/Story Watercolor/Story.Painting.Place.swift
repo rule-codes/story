@@ -58,6 +58,8 @@
             let shots = setup.shots ?? moment.shots { setup.subject?($0) ?? rig.centre }
             var camera = Story.Camera(rig, push: stage.push, shots: shots, at: stage.clock.instant ?? .zero)
             camera.held = shots.first?.zoom ?? 1
+            let lie = setup.lie ?? .asMade
+            camera.lie = lie
             var sheet = Watercolor.Sheet(
                 seed: Threefry.Key(seed: setup.seed ?? 0),
                 paper: Watercolor.Paper(width: size.width, height: size.height, medium: medium),
@@ -73,7 +75,7 @@
                 painting.paint(on: &sheet)
             }
             let vignette =
-                setup.vignette
+                setup.vignette.map { Watercolor.Vignette(center: lie.point($0.center), rx: lie.scale * $0.rx, ry: lie.scale * $0.ry, seed: $0.seed) }
                 ?? Watercolor.Vignette(
                     center: format.point(at: Scale([0.5, 0.5])),
                     rx: size.width * 0.427,
