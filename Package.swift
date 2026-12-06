@@ -40,7 +40,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/motion", branch: "main", traits: ["Encoding", "FileSystem", "Picture", "Timeline"]),
         .package(url: "https://github.com/rule-codes/film", branch: "main", traits: ["Command"]),
         .package(url: "https://github.com/rule-codes/titling", branch: "main"),
-        .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "PNG", "Store"]),
+        .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "PNG", "FileCache"]),
         .package(url: "https://github.com/rule-codes/watercolor", branch: "main"),
         .package(url: "https://github.com/rule-codes/sound", branch: "main", traits: ["File", "Path"]),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
