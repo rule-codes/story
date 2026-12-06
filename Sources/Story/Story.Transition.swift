@@ -18,6 +18,9 @@ extension Story {
         /// The least time after a passage's last line before it begins to leave: what was said can be read and
         /// looked at before the page moves. A passage whose end comes sooner leaves faster, never later.
         public var rest: Rational
+        /// Whether the painting gathers: it contracts to a point as a passage leaves by draining and spreads
+        /// from that point as the next comes.
+        public var gathers = false
 
         public init(
             travel: Double,
@@ -94,6 +97,13 @@ extension Story.Transition {
     public func rested(_ rest: Rational) -> Self {
         var transition = self
         transition.rest = rest
+        return transition
+    }
+
+    /// This transition with its painting gathering at a cut.
+    public func gathering() -> Self {
+        var transition = self
+        transition.gathers = true
         return transition
     }
 }

@@ -82,12 +82,19 @@
                     ry: size.height * 0.435,
                     seed: Threefry.Key(seed: 12)
                 )
-            self.init(
-                sheet,
-                vignette: vignette,
-                ink: stage.ink(transition),
-                placed: stage.placed(width: size.width, transition),
-                over: over
+            guard let gathered = stage.gathered(transition) else {
+                self.init(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition), over: over)
+                return
+            }
+            // The painting gathers: it is cut to its pool over bare paper, and the words lie over both, whole.
+            let bare = Watercolor.Sheet(seed: Threefry.Key(seed: setup.seed ?? 0), paper: sheet.paper, nodes: sheet.nodes)
+            self = Story.Transition.Gather.picture(
+                of: Picture(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition)),
+                on: Picture(bare, vignette: vignette),
+                at: gathered,
+                around: vignette.center,
+                on: format,
+                words: over
             )
         }
     }
