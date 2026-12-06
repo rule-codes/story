@@ -15,11 +15,17 @@
 
         /// Whether a wash that would begin at `begun` is there from the first frame instead, in a layer whose
         /// `washes` are kept or released: what stays in a passage that was held, and every wash of a passage's own
-        /// arrival where the passage is washed in down the page, which uncovers it.
-        public func down(_ begun: Rational, washes: Story.Stage.Washes = .released) -> Bool {
+        /// arrival where the passage is washed in down the page or its painting gathers under `transition`,
+        /// which uncovers it.
+        public func down(_ begun: Rational, washes: Story.Stage.Washes = .released, _ transition: Story.Transition = .page) -> Bool {
             guard clock.isLive else { return false }
+            if spreads(transition), begun < Story.Transition.Gather.spread { return true }
             return (washes == .kept && entry == .holds) || (entry == .washes && begun < Story.Transition.Wash.span)
         }
+
+        /// Whether the passage's painting spreads from a point as it comes under `transition`: it is there from
+        /// the first frame, and its pool uncovers it.
+        public func spreads(_ transition: Story.Transition) -> Bool { clock.isLive && transition.gathers && entry == .drains }
 
         /// Whether the washes of a layer whose `washes` are kept or released sink as the passage leaves: not in a
         /// passage that leaves whole, and never those of a layer that stays.
@@ -49,7 +55,7 @@
                     let dry = Swift.max(start - Self.lead + drop.span, 0.3)
                     let begun = Swift.max(start - Self.lead, -Story.Transition.fallen)
                     drop.span = dry - begun
-                    drop.start = down(begun, washes: washes) ? -drop.span : begun
+                    drop.start = down(begun, washes: washes, transition) ? -drop.span : begun
                 }
                 drop.drain = draining
                 if sinks(washes: washes), let leaving = sink(transition), let length {

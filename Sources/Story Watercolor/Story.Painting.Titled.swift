@@ -1,10 +1,11 @@
 #if Watercolor
+    import Picture_Drawing
     public import Story
 
     extension Story.Painting {
 
-        /// A place with a title laid over it in `ink`: its painting is the place's own, and the title's words lie on
-        /// top of the picture, under whatever else is laid over it.
+        /// A place with a title laid over it in `ink`: its painting is the place's own, and the title's words are written
+        /// on the painting, under whatever is laid over the picture.
         public struct Titled<Base: Story.Painting.Place>: Story.Painting.Place {
             public var base: Base
             public var title: Story.Title
@@ -28,7 +29,8 @@
         public func events(on stage: Story.Stage) -> [Story.Event] { base.events(on: stage) }
 
         public func making(over: [Picture.Element]) -> Picture.Making {
-            base.making(over: title.elements(ink) + over)
+            let title = title.elements(ink)
+            return base.making(over: over).binding { $0.lettering = title + $0.lettering }
         }
     }
 

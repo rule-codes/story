@@ -34,6 +34,12 @@ extension __DependencyValues {
         set { self[Story.Transition.Gather.Points.Key.self] = newValue }
     }
 
+    /// What is written on the frame's painting, under whatever is laid over the picture.
+    public var lettering: [Picture.Element] {
+        get { self[Story.Transition.Gather.Lettering.self] }
+        set { self[Story.Transition.Gather.Lettering.self] = newValue }
+    }
+
     /// The camera the frame is seen through.
     public var camera: Story.Camera {
         get { self[Story.Camera.Key.self] }

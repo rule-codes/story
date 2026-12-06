@@ -34,9 +34,9 @@
     extension Story.Painting.Place {
 
         /// This place with its painting spreading from `coming` as it comes and contracting to `leaving` as it
-        /// leaves, each a point of the frame.
-        public func gathering(from coming: Story.Transition.Gather.Share? = nil, to leaving: Story.Transition.Gather.Share? = nil) -> Story.Painting.Gathered<Self> {
-            Story.Painting.Gathered(self, points: .init(coming: coming, leaving: leaving))
+        /// leaves, each a point of the frame; `standing`, it covers the page from its first frame.
+        public func gathering(from coming: Story.Transition.Gather.Share? = nil, to leaving: Story.Transition.Gather.Share? = nil, standing: Bool = false) -> Story.Painting.Gathered<Self> {
+            Story.Painting.Gathered(self, points: .init(coming: coming, leaving: leaving, standing: standing))
         }
     }
 #endif

@@ -38,16 +38,16 @@ extension Story.Transition.Gather {
         )
     }
 
-    /// `painting` as far as it covers the page at `progress`, on `paper`, with `words` over it whole. The pool's
-    /// edge is wet, so the paint is a little darker along it.
-    public static func picture(of painting: Picture, on paper: Picture, at progress: Double, around centre: Picture.Plane.Point<2>, on format: Motion.Format, words: [Picture.Element] = []) -> Picture {
+    /// `painting` as far as it covers the page at `progress`, on `paper`, with `lettering` cut as the painting
+    /// is and `words` over it whole. The pool's edge is wet, so the paint is a little darker along it.
+    public static func picture(of painting: Picture, on paper: Picture, at progress: Double, around centre: Picture.Plane.Point<2>, on format: Motion.Format, lettering: [Picture.Element] = [], words: [Picture.Element] = []) -> Picture {
         let pool = pool(progress, around: centre, on: format)
         return Picture(
             [
                 .layer(Picture.Layer(paper)),
                 .layer(Picture.Layer(Picture(painting.elements + [pool.mask()]))),
                 .layer(Picture.Layer(Picture(painting.elements + [pool.front([1], width: 34, softness: 10)]), opacity: 0.3, blend: .multiply)),
-            ] + words
+            ] + (lettering.isEmpty ? [] : [.layer(Picture.Layer(Picture(lettering + [pool.mask()]), blend: .multiply))]) + words
         )
     }
 }
@@ -56,14 +56,16 @@ extension Story.Stage {
 
     /// How far the painting of a live passage covers the page under `transition`, where it gathers, and whether
     /// it is leaving: from 0 to 1 as the passage comes by draining, 1 to 0 as it leaves by draining, and `nil`
-    /// while it covers all of it.
-    public func gathered(_ transition: Story.Transition) -> (covered: Double, leaving: Bool)? {
+    /// while it covers all of it. A painting that is `standing` covers the page as its passage comes.
+    public func gathered(_ transition: Story.Transition, standing: Bool = false) -> (covered: Double, leaving: Bool)? {
         guard clock.isLive, transition.gathers else { return nil }
         let least = Story.Transition.Gather.least
         var coming = 1.0
         var going = 1.0
-        if entry == .drains {
-            coming = least + (1 - least) * eased(Easing<Double>.glide, from: 0, over: Story.Transition.Gather.spread)
+        if entry == .drains, !standing {
+            // It spreads sooner than it would at an even pace, so that the pool shows what it uncovers early.
+            let even = eased(Easing<Double>.glide, from: 0, over: Story.Transition.Gather.spread)
+            coming = least + (1 - least) * (0.65 * even + 0.35 * eased(Easing<Double>.settle, from: 0, over: Story.Transition.Gather.spread))
         }
         if exit == .drains, let length, let start = sink(transition) {
             going = 1 - (1 - least) * eased(Easing<Double>.glide, from: start, over: length - start)

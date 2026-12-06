@@ -1,3 +1,4 @@
+public import Picture
 public import Dependency
 
 extension Story.Transition.Gather {
@@ -9,10 +10,13 @@ extension Story.Transition.Gather {
     public struct Points: Sendable, Hashable {
         public var coming: Share?
         public var leaving: Share?
+        /// Whether the painting covers the page from its passage's first frame, and does not spread onto it.
+        public var standing: Bool
 
-        public init(coming: Share? = nil, leaving: Share? = nil) {
+        public init(coming: Share? = nil, leaving: Share? = nil, standing: Bool = false) {
             self.coming = coming
             self.leaving = leaving
+            self.standing = standing
         }
     }
 
@@ -36,4 +40,14 @@ extension Story.Transition.Gather.Points {
 
 extension Story.Transition.Gather.Points.Key: Dependency::Dependency.Key {
     public static var liveValue: Story.Transition.Gather.Points { .init() }
+}
+
+extension Story.Transition.Gather {
+
+    /// What is written on the frame's painting: it is cut with the painting where the painting gathers.
+    public enum Lettering {}
+}
+
+extension Story.Transition.Gather.Lettering: Dependency::Dependency.Key {
+    public static var liveValue: [Picture.Element] { [] }
 }

@@ -30,14 +30,15 @@
         }
 
         /// How the picture of the frame in scope is made from the painting `staging` gives, read when the picture
-        /// is made, and set down at once inside an undrawn place's making, and in a passage that is washed in: the
-        /// wash uncovers a painting that is there, lines and all.
+        /// is made, and set down at once inside an undrawn place's making, and in a passage that is washed in or
+        /// whose painting gathers: the wash or the pool uncovers a painting that is there, lines and all.
         public init(staging painting: @escaping @Sendable () -> Story.Painting.Scene, over: [Picture.Element] = []) {
             self.init { kept in
                 @Dependency(\.setDown) var setDown
                 @Dependency(\.stage) var stage
+                @Dependency(\.transition) var transition
                 let scene = painting()
-                return Picture(staging: setDown || stage.washed ? scene.undrawn() : scene, over: over, keeping: kept)
+                return Picture(staging: setDown || stage.washed || stage.spreads(transition) ? scene.undrawn() : scene, over: over, keeping: kept)
             }
         }
     }
@@ -83,11 +84,13 @@
                     ry: size.height * 0.435,
                     seed: Threefry.Key(seed: 12)
                 )
-            guard let gathered = stage.gathered(transition) else {
-                self.init(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition), over: over)
+            @Dependency(\.lettering) var lettering
+            guard let gathered = stage.gathered(transition, standing: gather.standing) else {
+                self.init(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition), over: lettering + over)
                 return
             }
-            // The painting gathers: it is cut to its pool over bare paper, and the words lie over both, whole.
+            // The painting gathers: it is cut to its pool over bare paper, and what is written on it with it. What
+            // is laid over the picture lies over both, whole.
             let bare = Watercolor.Sheet(seed: Threefry.Key(seed: setup.seed ?? 0), paper: sheet.paper, nodes: sheet.nodes)
             self = Story.Transition.Gather.picture(
                 of: Picture(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition)),
@@ -95,6 +98,7 @@
                 at: gathered.covered,
                 around: (gathered.leaving ? gather.leaving : gather.coming).map { format.point(at: Scale([$0.across, $0.down])) } ?? vignette.center,
                 on: format,
+                lettering: lettering,
                 words: over
             )
         }
