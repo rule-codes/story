@@ -21,20 +21,10 @@
             return (washes == .kept && entry == .holds) || (entry == .washes && begun < Story.Transition.Wash.span)
         }
 
-        @available(*, deprecated, message: "rewrite: down($0, washes: ($1) ? .kept : .released)")
-        public func down(_ begun: Rational, staying: Bool) -> Bool {
-            down(begun, washes: staying ? .kept : .released)
-        }
-
         /// Whether the washes of a layer whose `washes` are kept or released sink as the passage leaves: not in a
         /// passage that leaves whole, and never those of a layer that stays.
         public func sinks(washes: Story.Stage.Washes = .released) -> Bool {
             length != nil && !exit.whole && washes == .released
-        }
-
-        @available(*, deprecated, message: "rewrite: sinks(washes: ($0) ? .kept : .released)")
-        public func sinks(staying: Bool) -> Bool {
-            sinks(washes: staying ? .kept : .released)
         }
 
         /// Builds a timed ``Watercolor/Wet`` bleed for `drops`, each begun ``lead`` early but none more than
@@ -73,22 +63,6 @@
                 return drop
             }
             return Watercolor.Wet(timedDrops, seed: seed, clock: clock.instant)
-        }
-
-        @available(
-            *,
-            deprecated,
-            message: "rewrite: wet($0, seed: $1, frameRate: $2, sink: $3, $4, washes: ($5) ? .kept : .released)"
-        )
-        public func wet(
-            _ drops: [Watercolor.Wet.Drop],
-            seed: Threefry.Key,
-            frameRate: Rate,
-            sink delay: Rational = .zero,
-            _ transition: Story.Transition = .page,
-            staying: Bool
-        ) -> Watercolor.Wet {
-            wet(drops, seed: seed, frameRate: frameRate, sink: delay, transition, washes: staying ? .kept : .released)
         }
     }
 #endif

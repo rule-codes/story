@@ -228,10 +228,4 @@ extension Story.Schedule {
         }
         return nil
     }
-
-    @available(*, deprecated, message: "rewrite: said($0, line: Ordinal(UInt($1)))")
-    public func said(_ key: Swift.String, line: Int) -> Range<Rational>? {
-        guard line >= 0 else { return nil }
-        return said(key, line: Ordinal(UInt(line)))
-    }
 }
