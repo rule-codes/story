@@ -58,7 +58,8 @@
                     drop.start = down(begun, washes: washes, transition) ? -drop.span : begun
                 }
                 drop.drain = draining
-                if sinks(washes: washes), let leaving = sink(transition), let length {
+                // A painting that gathers keeps its washes as it leaves: its pool takes them, and what is written on it, together.
+                if sinks(washes: washes), !transition.gathers, let leaving = sink(transition), let length {
                     let gone = length + Story.Transition.gone
                     let sinking = Swift.min(leaving + delay + 0.03 * Rational(index), gone - 2 * frameRate.period)
                     drop.sink = sinking
