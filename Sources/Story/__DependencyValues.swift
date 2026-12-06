@@ -28,6 +28,12 @@ extension __DependencyValues {
         set { self[Story.Transition.Key.self] = newValue }
     }
 
+    /// Where the frame's painting gathers as its passage comes and leaves.
+    public var gather: Story.Transition.Gather.Points {
+        get { self[Story.Transition.Gather.Points.Key.self] }
+        set { self[Story.Transition.Gather.Points.Key.self] = newValue }
+    }
+
     /// The camera the frame is seen through.
     public var camera: Story.Camera {
         get { self[Story.Camera.Key.self] }

@@ -130,7 +130,8 @@ extension Story.Stage {
     /// Ink opacity under `transition`: 1 until the passage begins to leave, gone `faded` before it ends. A
     /// passage that leaves whole keeps its ink.
     public func ink(_ transition: Story.Transition) -> Double {
-        guard clock.isLive, !exit.whole, let start = sink(transition) else { return 1 }
+        // A painting that gathers keeps its ink: it leaves by contracting, and what it contracts to is seen whole.
+        guard clock.isLive, !exit.whole, !transition.gathers, let start = sink(transition) else { return 1 }
         return 1 - eased(transition.leaving, from: start, over: draining(transition))
     }
 

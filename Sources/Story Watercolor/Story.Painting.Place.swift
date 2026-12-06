@@ -52,6 +52,7 @@
             @Dependency(\.format) var format
             @Dependency(\.transition) var transition
             @Dependency(\.medium) var medium
+            @Dependency(\.gather) var gather
             let setup = painting.setup
             let size = (width: format.size.width.underlying, height: format.size.height.underlying)
             let rig = setup.rig ?? Story.Camera.Rig(format)
@@ -91,8 +92,8 @@
             self = Story.Transition.Gather.picture(
                 of: Picture(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition)),
                 on: Picture(bare, vignette: vignette),
-                at: gathered,
-                around: vignette.center,
+                at: gathered.covered,
+                around: (gathered.leaving ? gather.leaving : gather.coming).map { format.point(at: Scale([$0.across, $0.down])) } ?? vignette.center,
                 on: format,
                 words: over
             )
