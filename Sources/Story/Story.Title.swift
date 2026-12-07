@@ -1,4 +1,4 @@
-import Dependencies
+import Dependency
 public import Picture
 
 extension Story {

@@ -1,6 +1,6 @@
 #if Watercolor
     import Story
-    public import Dependencies
+    public import Dependency
     public import Watercolor
 
     extension __DependencyValues {

@@ -1,4 +1,4 @@
-import Dependencies
+import Dependency
 import Ordinal
 import Picture
 import IETF_RFC_5646

@@ -1,5 +1,4 @@
-public import Dependencies
-import Dependency
+public import Dependency
 public import ISO_14496_22
 
 extension __DependencyValues {

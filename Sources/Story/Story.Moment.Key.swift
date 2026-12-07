@@ -6,6 +6,6 @@ extension Story.Moment {
     public enum Key {}
 }
 
-extension Story.Moment.Key: Dependency::Dependency.Key {
+extension Story.Moment.Key: Dependency::__Dependency.Key {
     public static var liveValue: Story.Moment { .still }
 }

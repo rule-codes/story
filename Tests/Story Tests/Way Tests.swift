@@ -1,4 +1,4 @@
-import Dependencies
+import Dependency
 import Motion
 import Ordinal
 import Picture

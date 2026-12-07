@@ -1,5 +1,5 @@
 #if Watercolor
-    import Dependencies
+    import Dependency
     import Easing
     import Rational
     import Story

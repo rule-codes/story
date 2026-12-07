@@ -1,5 +1,5 @@
 public import Cardinal
-import Dependencies
+import Dependency
 public import Film
 public import ISO_14496_22
 public import Motion

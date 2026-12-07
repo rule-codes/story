@@ -6,7 +6,7 @@ This is not `Storyboard` of swift-motion, which sketches a film as cards before 
 
 ## Places and a declared film
 
-A film told in places is a declaration in which film, act, beat, place, layer and prop each have one body. Nothing is observed: a frame is a pure function of the place and the frame's inputs, and a body reads those inputs from the dependencies in scope (swift-dependencies' `@Dependency`, over keys declared with swift-dependency): `\.stage`, `\.format`, `\.moment`, `\.transition`, and under `Story Watercolor` `\.camera` and `\.medium`. The renderer binds them per frame around drawing, so a place made once in a script sees each frame's values, on whatever thread the frame is drawn.
+A film told in places is a declaration in which film, act, beat, place, layer and prop each have one body. Nothing is observed: a frame is a pure function of the place and the frame's inputs, and a body reads those inputs from the dependencies in scope (`@Dependency` of the package dependency): `\.stage`, `\.format`, `\.moment`, `\.transition`, and under `Story Watercolor` `\.camera` and `\.medium`. The renderer binds them per frame around drawing, so a place made once in a script sees each frame's values, on whatever thread the frame is drawn.
 
     struct Tale: Story.Film {
         enum Theme { case emperor }

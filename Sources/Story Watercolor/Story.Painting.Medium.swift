@@ -9,7 +9,7 @@
         enum Medium {}
     }
 
-    extension Story.Painting.Medium: Dependency::Dependency.Key {
+    extension Story.Painting.Medium: Dependency::__Dependency.Key {
         static let liveValue = Watercolor.Medium(paper: Picture.Color(hex: 0xFFFFFF), ink: Picture.Color(hex: 0x000000), glow: [])
     }
 #endif

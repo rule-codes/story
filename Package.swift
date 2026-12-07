@@ -36,7 +36,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/tempo", branch: "main"),
         .package(url: "https://github.com/rule-codes/threefry", branch: "main"),
         .package(url: "https://github.com/rule-codes/vector", branch: "main"),
-        .package(url: "https://github.com/rule-codes/dependencies", branch: "main"),
         .package(url: "https://github.com/rule-codes/motion", branch: "main", traits: ["Encoding", "FileSystem", "Picture", "Timeline"]),
         .package(url: "https://github.com/rule-codes/film", branch: "main", traits: ["Command"]),
         .package(url: "https://github.com/rule-codes/titling", branch: "main"),
@@ -60,7 +59,6 @@ let package = Package(
             name: "Story",
             dependencies: [
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Dependencies", package: "dependencies"),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Easing", package: "easing"),
                 .product(name: "Film", package: "film"),
@@ -87,7 +85,6 @@ let package = Package(
             name: "Story Watercolor",
             dependencies: [
                 .target(name: "Story"),
-                .product(name: "Dependencies", package: "dependencies"),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Easing", package: "easing"),
                 .product(name: "Rate", package: "rate"),
@@ -155,7 +152,7 @@ let package = Package(
                 .target(name: "Story Command"),
                 .target(name: "Story Sound"),
                 .target(name: "Story Watercolor"),
-                .product(name: "Dependencies", package: "dependencies"),
+                .product(name: "Dependency", package: "dependency"),
                 .product(name: "Easing", package: "easing"),
                 .product(name: "Film", package: "film"),
                 .product(name: "ISO 14496-22 Test Support", package: "iso-14496-22"),

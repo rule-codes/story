@@ -8,7 +8,7 @@
         enum Down {}
     }
 
-    extension Story.Painting.Down: Dependency::Dependency.Key {
+    extension Story.Painting.Down: Dependency::__Dependency.Key {
         static let liveValue = false
     }
 #endif

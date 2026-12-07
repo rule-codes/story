@@ -1,5 +1,5 @@
 #if Watercolor
-    public import Dependencies
+    public import Dependency
     public import Rational
     public import Story
     public import Watercolor

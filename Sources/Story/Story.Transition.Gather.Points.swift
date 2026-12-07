@@ -38,7 +38,7 @@ extension Story.Transition.Gather.Points {
     public enum Key {}
 }
 
-extension Story.Transition.Gather.Points.Key: Dependency::Dependency.Key {
+extension Story.Transition.Gather.Points.Key: Dependency::__Dependency.Key {
     public static var liveValue: Story.Transition.Gather.Points { .init() }
 }
 
@@ -48,6 +48,6 @@ extension Story.Transition.Gather {
     public enum Lettering {}
 }
 
-extension Story.Transition.Gather.Lettering: Dependency::Dependency.Key {
+extension Story.Transition.Gather.Lettering: Dependency::__Dependency.Key {
     public static var liveValue: [Picture.Element] { [] }
 }
