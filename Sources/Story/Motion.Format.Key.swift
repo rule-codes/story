@@ -6,6 +6,6 @@ extension Motion.Format {
     enum Key {}
 }
 
-extension Motion.Format.Key: Dependency::__Dependency.Key {
+extension Motion.Format.Key: Dependency::Dependency<Never>.Key {
     static var liveValue: Motion.Format { .wide }
 }
