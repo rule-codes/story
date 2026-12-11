@@ -5,7 +5,6 @@
 
     extension Story.Painting {
 
-        /// The key of the paper and ink a frame is painted with.
         enum Medium {}
     }
 

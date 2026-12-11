@@ -4,8 +4,6 @@
 
     extension Watercolor.Sheet {
 
-        /// Runs `body` directly for stills or inside a depth-transformed plane for live stages, one that lasts at
-        /// `lasting` where that is given.
         public mutating func timed(
             _ stage: Story.Stage,
             _ camera: Story.Camera,

@@ -17,13 +17,9 @@
         public static var ceiling: Signal<Float>.Decibel { Signal<Float>.Decibel(-1) }
         public static var speech: ITU.R.BS.`1770`.Loudness { ITU.R.BS.`1770`.Loudness(-19) }
         public static var peak: Signal<Float>.Decibel { Signal<Float>.Decibel(-2) }
-        /// How quiet the room's tone under a played film is, against full scale.
         public static var room: Signal<Float>.Decibel { Signal<Float>.Decibel(-58) }
-        /// How long a played film's whole sound takes to fall to silence at its end, in seconds.
         public static var fade: Rational { 1.5 }
 
-        /// Mixes themed music `tracks` under narration `take` according to `motifs`, the whole brought to
-        /// `loudness` below a true peak of -1 dB.
         public func mix(
             _ tracks: [Theme: Signal<Float>],
             motifs: [Theme: Story.Motif],
@@ -36,7 +32,6 @@
             }
         }
 
-        /// The music `mix(_:motifs:voice:loudness:)` lays, before and after it gives way under the narration.
         public func ducking(
             _ tracks: [Theme: Signal<Float>],
             motifs: [Theme: Story.Motif],
@@ -50,7 +45,6 @@
             }
         }
 
-        /// Themed music `tracks` laid by `motifs` for the film's length, and the narration `take` laid by its lines.
         func laid(
             _ tracks: [Theme: Signal<Float>],
             motifs: [Theme: Story.Motif],
@@ -79,13 +73,10 @@
 
     extension Story.Schedule {
 
-        /// The samples of `rate` before `instant`, the nearest tick, none before the start.
         static func ticks(_ instant: Rational, rate: Rate) -> UInt {
             UInt(Swift.max(0, rate.nearest(to: instant).exactly(Int.self) ?? 0))
         }
 
-        /// The narration `take` laid on the film: each line cropped from the take and set where the schedule
-        /// hears it, on two channels as long as the film.
         public func spoken(_ take: Signal<Float>) throws(Signal<Float>.Error) -> Signal<Float> {
             let cues: [Sound.Cue<Int>] = voice().filter { $0.at >= .zero }.map { line in
                 Sound.Cue(
@@ -101,10 +92,6 @@
             return try Signal<Float>.laid(cues, of: [0: take], rate: take.rate, count: Cardinal(Self.ticks(length, rate: take.rate)))
         }
 
-        /// The film's sound from a score that is played, not cut from tracks: `music` ducked under the narration
-        /// `take` laid by its lines, `effects` beside it, the voice brought to `speech` and the whole to
-        /// `loudness`, over a room's tone at `room` and falling to silence over its last `fade` seconds, as long as
-        /// the film.
         public func mix(
             music: Signal<Float>,
             effects: Signal<Float>,
@@ -123,10 +110,6 @@
             return try mix(music: music, effects: effects, said: laid, speech: speech, loudness: loudness, room: room, fade: fade)
         }
 
-        /// The film's sound from a played score and a voice already laid on the film, `said`, as long as the film:
-        /// the music ducked under the voice and the effects less, the voice brought to `speech` and the whole to
-        /// `loudness`; then a room's tone at `room` laid under it all, none for nil, the same on every run, and the
-        /// whole falling to silence over its last `fade` seconds.
         public func mix(
             music: Signal<Float>,
             effects: Signal<Float>,
@@ -148,7 +131,6 @@
             }
         }
 
-        /// The music `mix(music:effects:said:speech:loudness:)` lays, before and after it gives way under the voice.
         public func ducking(
             music: Signal<Float>,
             said laid: Signal<Float>,
@@ -161,8 +143,6 @@
             }
         }
 
-        /// The voice and what lies under it as `mix(music:effects:said:speech:loudness:)` adds them, before the whole
-        /// is brought to its loudness: one set against the other says where the music covers the voice.
         public func apart(
             music: Signal<Float>,
             effects: Signal<Float>,
@@ -178,13 +158,9 @@
     }
 
     extension Story.Schedule {
-        /// How long a theme plays on into the next beat, and how late it comes in after one, in seconds.
         public static var handover: (out: Rational, in: Rational) { (0.6, 0.7) }
-        /// How long two levels of one theme cross, in seconds.
         public static var crossfade: Rational { 0.4 }
 
-        /// Computes musical cues for every themed beat run according to `motifs`, in exact seconds of the film, as
-        /// the schedule's instants are.
         public func cues(_ motifs: [Theme: Story.Motif]) -> [Sound.Cue<Theme>] {
             let beats = self.beats.layers.map { (beat: $0.content.beat, start: $0.lifetime.lowerBound, end: $0.lifetime.upperBound) }
             let half = Self.crossfade * Rational.half
@@ -217,9 +193,9 @@
                 var pieceStart = start
                 var level = beats[index].beat.mood.gain
                 var rise: Rational = index == 0 ? 0.05 : 1.2
-                (index...last).forEach { beat in
+                for beat in index...last {
                     let next = beat + 1 <= last ? beats[beat + 1].beat.mood.gain : nil
-                    guard let next, next != level else { return }
+                    guard let next, next != level else { continue }
                     let boundary = beats[beat + 1].start
                     let pieceEnd = boundary + half
                     cues.append(

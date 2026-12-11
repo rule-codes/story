@@ -1,6 +1,6 @@
+import IETF_RFC_5646
 import Motion
 import Ordinal
-import IETF_RFC_5646
 import Rational
 import Story
 import Testing
@@ -157,7 +157,6 @@ struct `Schedule Tests` {
     func `a line's words stay until the next line's come in, and the last line's until the passage leaves`() {
         let cues = Story.Stage.cues([Self.s(1)..<Self.s(2), Self.s(5)..<Self.s(6), Self.s(6.1)..<Self.s(8)])
         #expect(cues.map(\.from) == [Self.s(1) - Story.Stage.inking, Self.s(5) - Story.Stage.inking, Self.s(6.1) - Story.Stage.inking])
-        // WHY: five words said in a second stay through the three seconds of silence after them, to be read.
         #expect(cues[0].until == cues[1].from)
         #expect(cues[1].until == cues[2].from)
         #expect(cues[2].until == nil)

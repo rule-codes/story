@@ -1,5 +1,5 @@
-import Picture
 import IETF_RFC_5646
+import Picture
 import Rational
 import Story
 import Testing
@@ -17,7 +17,6 @@ struct `Read Tests` {
         Transcript.Word(text, over: try Rational(exactly: start)..<(try Rational(exactly: end)))
     }
 
-    /// Two paragraphs: "Er was eens een ezel." from 1 s, "Hij liep, hij liep." from 6 s.
     static func read() throws -> Story.Read {
         Story.Read(
             [
@@ -81,7 +80,6 @@ struct `Read Tests` {
         }
     }
 
-    /// The read's two paragraphs as the film's words, marked.
     static let marked = Story.Words(
         .nl,
         [

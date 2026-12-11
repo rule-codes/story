@@ -7,8 +7,6 @@
 
     extension Story.Read {
 
-        /// The recording `take` laid on a film of `length` as the read is: each paragraph's piece set at its instant
-        /// with 10 ms edges, on two channels.
         public func spoken(_ take: Signal<Float>, length: Rational) throws(Signal<Float>.Error) -> Signal<Float> {
             let cues: [Sound.Cue<Int>] = laid.map { paragraph in
                 let from = Swift.max(.zero, paragraph.from)

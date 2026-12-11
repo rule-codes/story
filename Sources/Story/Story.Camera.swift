@@ -5,7 +5,6 @@ public import Vector
 
 extension Story {
 
-    /// A 2.5D parallax camera with depth push, drift, zoom, and subject framing.
     public struct Camera: Sendable, Hashable {
         public var push: Double
         public var focus: Picture.Plane.Point<2>
@@ -14,13 +13,8 @@ extension Story {
         public var zoom: Double
         public var subject: Picture.Plane.Point<2>
         public var centre: Picture.Plane.Point<2>
-        /// Whether the subject is held at the centre at every zoom, as a window on a larger painting is, rather
-        /// than only as the camera comes close.
         public var centred: Bool
-        /// The zoom the texture of every plane is held at, whatever the push and the zoom, so that a plane's
-        /// grain belongs to its painting and not to the frame; nil for a texture that follows the camera.
         public var held: Double?
-        /// How the painting lies on the frame, after the camera has moved it: as made unless a place says otherwise.
         public var lie: Story.Lie = .asMade
 
         public init(
@@ -47,7 +41,6 @@ extension Story {
 
 extension Story.Camera {
 
-    /// Interpolates zoom and subject across `shots` at `time`, falling back to `(1, fallback)`.
     public static func framing(
         _ shots: [Shot],
         at time: Rational,
@@ -67,20 +60,17 @@ extension Story.Camera {
         return (zoom, subject)
     }
 
-    /// Returns a copy of this camera framed by `shots` at `time`.
     public func framed(_ shots: [Shot], at time: Rational) -> Self {
         var camera = self
         (camera.zoom, camera.subject) = Self.framing(shots, at: time, fallback: centre)
         return camera
     }
 
-    /// Texture scale multiplier at plane `depth`.
     public func texture(depth: Double) -> Double {
         if let held { return 1 / held }
         return 1 / ((1 + closer * depth * push) * zoom)
     }
 
-    /// Affine transform placing a plane at `depth` onto the output frame.
     public func transform(depth: Double) -> Picture.Transform {
         let scale = 1 + closer * depth * push
         let movedX = drift.x * depth * push + focus[0] * (1 - scale)

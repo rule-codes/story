@@ -1,6 +1,5 @@
 extension Story.Act {
 
-    /// Collects a script's acts in order.
     @resultBuilder
     public enum Builder {
         public static func buildExpression(_ act: Story.Act<Scene, Theme>) -> [Story.Act<Scene, Theme>] {

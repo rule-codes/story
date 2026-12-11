@@ -1,7 +1,5 @@
 extension Story {
 
-    /// A script set on its tempo: the music's clock and the acts, each an ordered run of beats, that a schedule is
-    /// laid from.
     public struct Screenplay<Scene: Sendable, Theme: Hashable & Sendable>: Sendable {
         public var tempo: Tempo
         public var acts: [Story.Act<Scene, Theme>]
@@ -26,12 +24,10 @@ extension Story {
 
 extension Story.Screenplay {
 
-    /// Every beat of the script, in order.
     public var beats: [Story.Beat<Scene, Theme>] {
         acts.flatMap(\.beats)
     }
 
-    /// The beats of the act called `name`, as a range of `beats`.
     public func beats(ofAct name: Swift.String) -> Range<Int>? {
         var start = 0
         for act in acts {

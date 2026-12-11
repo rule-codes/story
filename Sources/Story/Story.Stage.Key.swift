@@ -2,7 +2,6 @@ public import Dependency
 
 extension Story.Stage {
 
-    /// The key of the stage a frame is drawn at.
     public enum Key {}
 }
 

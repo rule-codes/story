@@ -1,11 +1,6 @@
 public import Rational
 
 extension Story.Title {
-    /// When the words are shown: fading in from a moment of the passage, fading out before its end, there
-    /// from one moment of the passage to another, fading in and out over as long, or there while lines of the
-    /// passage are said: from the start of line `from` (from before the passage where it is nil) until the
-    /// start of line `until` (to the passage's end where it is nil). In a passage that leaves whole, washed
-    /// over, words that would fade out before its end stay to its last frame.
     public enum Showing: Sendable {
         case fadingIn(from: Rational, over: Rational)
         case fadingOut(before: Rational, over: Rational)
@@ -16,7 +11,6 @@ extension Story.Title {
 
 extension Story.Title.Showing {
 
-    /// How much is shown on `stage`, all of it on a still.
     public func opacity(on stage: Story.Stage) -> Double {
         guard let t = stage.clock.instant else { return 1 }
         let shown: Double

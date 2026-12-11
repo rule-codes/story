@@ -4,8 +4,6 @@
 
     extension Story.Painting.Scene {
 
-        /// Collects a place's body, keeping the setup its paintings carry: of two setups the later wins part by
-        /// part.
         @resultBuilder
         public enum Builder {
             public static func buildExpression(_ scene: Story.Painting.Scene) -> Story.Painting.Scene {

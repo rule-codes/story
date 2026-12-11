@@ -4,8 +4,6 @@
 
     extension Story.Painting {
 
-        /// A place set down at once, never drawn in by the pen: its painting is the place's own, undrawn, and its
-        /// making is the place's own too, so what the place binds to its making (a house's paper and ink) holds.
         public struct Undrawn<Base: Story.Painting.Place>: Story.Painting.Place {
             public var base: Base
 
@@ -38,7 +36,6 @@
 
     extension Story.Painting.Place {
 
-        /// This place set down at once, never drawn in by the pen.
         public func undrawn() -> Story.Painting.Undrawn<Self> {
             Story.Painting.Undrawn(self)
         }

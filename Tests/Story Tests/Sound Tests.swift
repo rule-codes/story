@@ -47,7 +47,6 @@
             #expect(try schedule.spoken(take).count == music.count)
         }
 
-        /// A played score, a voice and no effects for the schedule's film, at `rate`.
         static func played(_ rate: Rate) throws -> (music: Signal<Float>, effects: Signal<Float>, take: Signal<Float>) {
             let length = `Schedule Tests`.schedule.length
             let count = rate.nearest(to: length).clamped(UInt.self)

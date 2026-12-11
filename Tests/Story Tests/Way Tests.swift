@@ -92,7 +92,6 @@ struct `Way Tests` {
         let washed = Story.Transition.Wash.picture(of: Picture(), over: Picture(), at: 0.5, on: format, words: words)
         #expect(washed.elements.last == words.last)
         #expect(washed.elements.count == 4)
-        // The words of the passage before lie over its last frame and under the wash: whole as it sets off, gone long before the foot.
         let leaving = Story.Transition.Wash.picture(of: Picture(), over: Picture(), at: 0.5, on: format, leaving: words)
         #expect(leaving.elements[1] == words[0] && leaving.elements.count == 4)
         #expect(Story.Transition.Wash.left(0) == 1 && Story.Transition.Wash.left(0.3) == 0)

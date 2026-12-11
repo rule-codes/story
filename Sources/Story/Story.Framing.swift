@@ -2,8 +2,6 @@ public import Picture
 
 extension Story {
 
-    /// How the camera frames a line: a named zoom on the subject its place gives it, `held` to keep the framing it
-    /// has, or `on` a point of the picture at a zoom of the script's own.
     public enum Framing: Sendable, Hashable {
         case wide
         case near
@@ -16,7 +14,6 @@ extension Story {
 
 extension Story.Framing {
 
-    /// The camera's zoom for this framing, or `nil` when the framing is held.
     public var zoom: Double? {
         switch self {
         case .wide: 1.0
@@ -31,7 +28,6 @@ extension Story.Framing {
 
 extension Story.Framing {
 
-    /// The point the script itself frames, where it names one.
     public var subject: Picture.Plane.Point<2>? {
         if case .on(let point, _) = self { return point }
         return nil

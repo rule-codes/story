@@ -19,11 +19,6 @@
     import Typesetting_File
 
     extension Story.Film {
-        /// The film a request asks for, drawn over `ground`: its face, `face` in the folder `--set fonts=<dir>`
-        /// names (`Fonts` where not given), bound as its places' typeface and given to `subtitles` with the film's
-        /// format for the style its lines are set in; the read as heard from `--set heard=`; the language it is
-        /// said in from `--set language=`, its first where not given; and for `mix` the recorded voice from
-        /// `--set voice=` and its music's files from `--set tracks=`.
         public func command(
             _ request: Film::Film.Command.Request,
             over ground: Picture.Color,
@@ -94,7 +89,6 @@
                     lines += Story.Command.effects(effects.effects, under: effects.voice)
                 }
                 if let hearing {
-                    // WHY: a hearing that fails is one line of the report; the sound is written all the same.
                     do throws(Story.Command.Error) {
                         let clear = try await hearing.heard(apart.voice, language)
                         lines += Story.Command.lost(script, clear: clear, mixed: try await hearing.heard(mix, language))
@@ -107,10 +101,6 @@
             return film
         }
 
-        /// The film's command line, `Film.Command.main` of the film drawn over `ground`, its face and the style of
-        /// its lines as `command(_:over:face:subtitles:sound:hearing:)` takes them. `--act <name>` asks for the beats
-        /// of an act, as `--part` asks for them by name. With a `hearing`, a request that names a recorded voice and
-        /// a heard file that is not there has the file made first, as `heard(_:by:)` makes it.
         public func main(
             over ground: Picture.Color,
             face: Swift.String,
@@ -131,10 +121,6 @@
             }
         }
 
-        /// Makes the heard file a request names with `--set heard=` from the recorded voice it names with
-        /// `--set voice=`, where the file is not there yet: the take as `hearing` hears it in the language the
-        /// film is said in, one paragraph of its words with their times. A request without both, or whose file is
-        /// there, is left as it is.
         public func heard(_ request: Film::Film.Command.Request, by hearing: Story.Command.Hearing) async throws(Story.Command.Error) {
             guard let file = request.value("heard"), let take = request.value("voice") else { return }
             let path = try Story.Command.path(file)
@@ -168,13 +154,10 @@
             return Story.Voice(lines, heard: heard)
         }
 
-        /// The film laid on its tempo as `heard`, saying `words` where given, else its own.
         public func schedule(heard: Transcript?, words: Story.Words? = nil) -> Story.Schedule<Story.Scene, Theme> {
             Story.Schedule(screenplay, words: words ?? self.words, voice: voice(heard, words: words))
         }
 
-        /// The read `heard` laid on this film, marked by `words` (its first language's where not given), or `nil`
-        /// for a film laid on its tempo.
         public func recorded(_ heard: Transcript.Heard, words: Story.Words? = nil) throws(Story.Command.Error) -> Story.Read? {
             do throws(Story.Read.Error) {
                 return try read(heard.written, words: words)
@@ -183,8 +166,6 @@
             }
         }
 
-        /// The film laid from what was heard: as its read was recorded, where it follows its read, else on its
-        /// tempo as the read was heard (paced at a fixed rate without one), saying `words` where given.
         public func laid(_ heard: Transcript.Heard?, words: Story.Words? = nil) throws(Story.Command.Error) -> Story.Schedule<Story.Scene, Theme> {
             guard case .read = timing else { return schedule(heard: heard?.transcript, words: words) }
             guard let heard, let read = try recorded(heard, words: words) else { throw .heard }
@@ -195,7 +176,6 @@
             }
         }
 
-        /// The film's words in the language tagged `tag`, or in its first language where no tag is given.
         public func words(language tag: Swift.String?) throws(Story.Command.Error) -> Story.Words {
             guard let tag else { return words }
             let tagged: IETF.RFC.`5646`.Tag?
@@ -212,14 +192,10 @@
     }
 
     extension Story.Film {
-        /// How a film's sound is made: `Story.Command.Sounding` of its theme.
         public typealias Sounding = Story.Command.Sounding<Theme>
 
-        /// A score played for a film: its music and its effects.
         public typealias Played = (music: Signal<Float>, effects: Signal<Float>)
 
-        /// The sound of a film whose music is played to its schedule. The score is played once for a run of the
-        /// command, whatever of the sound is asked for.
         public func sound<Failure: Swift.Error>(
             _ played: @escaping @Sendable (Story.Schedule<Story.Scene, Theme>, Rate) throws(Failure) -> Played
         ) -> Sounding {
@@ -259,7 +235,6 @@
             )
         }
 
-        /// The sound of a film that follows its read, its music played to the read's own words.
         public func sound<Failure: Swift.Error>(read played: @escaping @Sendable (Story.Read, Rate) throws(Failure) -> Played) -> Sounding {
             let once = Story.Command.Once<Played>()
             @Sendable func score(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> (played: Played, said: Signal<Float>) {
@@ -297,15 +272,11 @@
             )
         }
 
-        /// Silence as long as `signal`, at its rate and on its channels: the music of a mix that is asked for its
-        /// effects alone.
         static func silence(like signal: Signal<Float>) throws(Signal<Float>.Error) -> Signal<Float> {
             try Signal<Float>(rate: signal.rate, channels: signal.channels, count: signal.count, repeating: 0)
         }
 
         #if canImport(AVFoundation)
-            /// The sound of a film whose music is cut from recorded tracks, `--set tracks=<file>,...`, one for each of
-            /// `themes` in order, laid by `motifs`.
             public func sound(tracks themes: [Theme], motifs: [Theme: Story.Motif]) -> Sounding {
                 @Sendable func laid(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> [Theme: Signal<Float>] {
                     guard told.tracks.count == themes.count else { throw .setting("tracks") }

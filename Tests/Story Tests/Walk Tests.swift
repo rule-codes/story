@@ -31,7 +31,6 @@ struct `Walk Tests` {
         #expect(Self.walk(at: 1).stride == 0)
     }
 
-    /// The widest stride between two instants, sampled every hundredth of a second.
     func stride(from start: Double, to end: Double) -> Double {
         Swift.stride(from: start, through: end, by: 0.01).map { abs(Self.walk(at: $0).stride) }.max() ?? 0
     }

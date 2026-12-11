@@ -3,7 +3,6 @@ public import Rational
 
 extension Story.Camera {
 
-    /// A timed camera framing keyframe targeting `subject` at magnification `zoom`.
     public struct Shot: Sendable, Hashable {
         public var at: Rational
         public var zoom: Double

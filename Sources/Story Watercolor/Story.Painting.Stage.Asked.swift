@@ -7,7 +7,6 @@
 
     extension Story.Painting.Stage {
 
-        /// What a painting asked of the stage, with the answer it got.
         enum Asked: Watercolor.Question {
             case clock(Story.Stage.Clock)
             case live(Bool)

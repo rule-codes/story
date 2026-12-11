@@ -9,10 +9,6 @@ public import Timeline
 
 extension Story {
 
-    /// A told film laid in time: its beats on a `Timeline.Stack`, each over its lifetime in seconds of the film,
-    /// exact, with the lines it says, and the tempo they were laid on. What the stack does (lengths, spans, cuts
-    /// on frames) is the stack's; a schedule adds what is a story's own: a beat's passage, its stage and moment,
-    /// the voice's utterances and the read.
     public struct Schedule<Scene: Sendable, Theme: Hashable & Sendable>: Sendable {
         public var beats: Timeline.Stack<Timed>
         public var tempo: Tempo
@@ -25,36 +21,22 @@ extension Story {
 }
 
 extension Story.Schedule {
-    /// How long after a beat starts its first line may land.
     public static var lead: Rational { Story.fraction(9, 20) }
-    /// The least silence after a line before the next one is laid.
     public static var gap: Rational { Story.fraction(3, 10) }
-    /// How long a beat goes on after its last line before it lands on the tempo.
     public static var tail: Rational { Story.fraction(23, 20) }
-    /// How far before an instant the tempo's beat it lands on may fall, for a beat's first line and its end; a line
-    /// after another lands on the first beat at or after the gap, never sooner.
     public static var tolerance: Rational { Story.fraction(1, 5) }
-    /// A pause in the take shorter than this joins two lines, so the second follows the first as it was said.
     public static var joined: Rational { Story.fraction(1, 4) }
 
-    /// How long the film is: the end of its last beat, from its start; no time when it has no beats.
     public var length: Rational { beats.span?.upperBound ?? .zero }
 
-    /// The beat at `index`.
     public subscript(index: Ordinal) -> Timeline.Layer<Timed> {
         beats.layers[Int(bitPattern: index)]
     }
 
-    /// Ordinal of the first beat named `name`.
     public func index(of name: Swift.String) -> Ordinal? {
         beats.layers.firstIndex { $0.content.beat.name == name }.map { Ordinal(UInt($0)) }
     }
 
-    /// The film laid on `script.tempo`: each beat starts where the one before it ends; its first heard line lands
-    /// on the first beat of the tempo after its lead, a line said within `joined` of the one before follows it as
-    /// it was said, and any other lands on the first beat at or after the gap; the beat ends on the first beat of
-    /// the tempo after its last line and its tail, held `hold` bars more (a bar from its start where nothing is
-    /// heard). A line with no take is not laid: it is the beat's card.
     public init(
         _ script: Story.Screenplay<Scene, Theme>,
         words: Story.Words,
@@ -97,10 +79,6 @@ extension Story.Schedule {
         self.init(beats: Timeline.Stack(timed), tempo: tempo)
     }
 
-    /// A schedule laid where its maker says, for a film that follows a recording as it was read: beat `i` starts
-    /// at `starts[i]` and lasts until the next beat starts (the last until `end`), never less than no time, and
-    /// its lines are heard over `lines[i]`, in seconds of the film. Nothing is moved onto the tempo and no words
-    /// are set.
     public init(
         _ script: Story.Screenplay<Scene, Theme>,
         starts: [Rational],
@@ -123,8 +101,6 @@ extension Story.Schedule {
 
 extension Story.Schedule {
 
-    /// The instant of the film at which `instant` of the narration take is heard: the line that holds it, or the
-    /// last one before it, carries it along.
     public func instant(read instant: Rational) -> Rational {
         let lines = voice()
         guard let first = lines.first else { return instant }
@@ -132,8 +108,6 @@ extension Story.Schedule {
         return line.at + (instant - line.take.lowerBound)
     }
 
-    /// Every heard slice of the narration take with the instant of the film it plays at: from a little before
-    /// its line to a little after, never into the next line.
     public func voice() -> [Utterance] {
         let before = Story.fraction(2, 25)
         let after = Story.fraction(1, 4)
@@ -154,7 +128,6 @@ extension Story.Schedule {
         }
     }
 
-    /// The inclusive ordinal range of beats forming the continuous passage containing `index`.
     public func passage(of index: Ordinal) -> ClosedRange<Ordinal> {
         let layers = beats.layers
         var first = Int(bitPattern: index)
@@ -168,9 +141,6 @@ extension Story.Schedule {
         return Ordinal(UInt(first))...Ordinal(UInt(last))
     }
 
-    /// The stage of the passage that holds beat `index`, `age` into the beat, or a still for nil: its clock, its
-    /// length (none where its last beat rests), the lines of its beats and their starts, all counted from the
-    /// start of the passage.
     public func stage(_ index: Ordinal, at age: Rational?) -> Story.Stage {
         let layers = beats.layers
         let range = passage(of: index)
@@ -189,16 +159,12 @@ extension Story.Schedule {
         )
     }
 
-    /// The last frame of beat `index` at `rate`, counted from the beat's first, and how far into the beat it
-    /// starts; nil for a beat shorter than a frame.
     public func last(_ index: Ordinal, at rate: Rate) -> Rational? {
         let life = self[index].lifetime
         let frames = (rate.index(at: life.upperBound) - rate.index(at: life.lowerBound)).exactly(Int.self) ?? 0
         return frames > 0 ? rate.start(of: Integer(frames - 1)) : nil
     }
 
-    /// Proofs of every beat, by name: a sheet of one frame in every `step` across the beat, and a sheet of every
-    /// frame of its first second, the beat's frames those of its lifetime snapped to `rate`.
     public func proofs(rate: Rate, every step: Cardinal = 18) -> [Swift.String: Motion.Reel<Swift.String>.Proof] {
         var proofs: [Swift.String: Motion.Reel<Swift.String>.Proof] = [:]
         for timed in beats.snapped(to: rate).layers {
@@ -216,9 +182,6 @@ extension Story.Schedule {
 }
 
 extension Story.Schedule {
-    /// The instants of the film over which line `line` of the words under `key` is heard, counted through every
-    /// beat that says those words; nil where no beat says that line. What follows a spoken line, a note or an
-    /// effect, is set on this, so it stays with its line when the film's timing moves.
     public func said(_ key: Swift.String, line: Ordinal) -> Range<Rational>? {
         let position = Int(bitPattern: line)
         for timed in beats.layers where timed.content.beat.words == key {

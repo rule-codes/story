@@ -2,15 +2,11 @@ public import Picture
 
 extension Story {
 
-    /// What is on screen during a beat: the picture its place draws of a moment, the framing it opens on, and what
-    /// each line brings.
     public struct Scene: Sendable {
         public var picture: @Sendable (Story.Moment, Motion.Format, [Picture.Element], Picture.Kept) throws(Typesetting.Error) -> Picture
-        /// What happens in the picture over a passage on a stage, as its place says.
         public var events: @Sendable (Story.Stage) -> [Story.Event]
         public var opening: Story.Framing?
         public var lines: [Line]
-        /// The way its place gives way to the next, where the beat names none.
         public var way: Story.Transition.Way
 
         public init<P: Story.Place>(_ place: P, opening: Story.Framing? = nil, lines: [Story.Line<P.Turn>] = []) {

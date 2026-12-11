@@ -7,8 +7,6 @@
 
     @Suite
     struct `Clear Tests` {
-        /// Two seconds at 16 kHz: silence but for a square wave of `frequency` from `start` for a quarter of a
-        /// second, at `left` and `right` of full scale.
         static func tone(_ frequency: Double, from start: Double, left: Float, right: Float) throws -> Signal<Float> {
             let samples = (0..<32_000).map { tick -> Float in
                 let time = Double(tick) / 16_000
@@ -25,7 +23,6 @@
             let lines = Story.Command.effects(effects, under: voice)
             #expect(lines.count == 3)
             #expect(lines.first == "effects\t2 begin")
-            // The first is alone, 6 dB louder on the left; the second is in the middle, 34 dB under a voice.
             #expect(lines.dropFirst().first?.hasPrefix("effect\t0.50 s\t") == true)
             #expect(lines.dropFirst().first?.contains("voice silent, left 6.0 dB over right, strongest at 1000 Hz") == true)
             #expect(lines.last?.hasPrefix("effect\t1.20 s\t") == true)

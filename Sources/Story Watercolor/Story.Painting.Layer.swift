@@ -6,14 +6,6 @@
 
     extension Story.Painting {
 
-        /// A plane of the camera: the paintings at one depth, moved, pushed and zoomed together. It reads the frame's
-        /// stage and camera from the dependencies in scope. A layer run in wet soaks in its own plane, so its drops
-        /// are in the painting's coordinates.
-        ///
-        /// A layer that stays holds what the tale keeps its eye on, a figure: it does not sink with the rest as its
-        /// passage leaves. Where the passage holds it, it is whole on the last frame, and one that comes into a
-        /// passage held is whole on the first, set down and not run in; where the passage drains, it goes last
-        /// and whole.
         public struct Layer {
             public var depth: Double
             public var wash: Watercolor.Wet.Wash?
@@ -51,7 +43,6 @@
 
     extension Story.Painting.Layer {
 
-        /// This layer run in `wash`, in its own plane.
         public func wet(_ wash: Watercolor.Wet.Wash) -> Self {
             var layer = self
             layer.wash = wash
@@ -61,7 +52,6 @@
 
     extension Story.Painting.Layer {
 
-        /// This layer staying while the rest of its passage leaves.
         public func staying() -> Self {
             var layer = self
             layer.stays = true

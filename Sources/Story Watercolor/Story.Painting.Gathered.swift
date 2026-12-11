@@ -4,7 +4,6 @@
 
     extension Story.Painting {
 
-        /// A place whose painting gathers at given points of the frame: its painting is the place's own.
         public struct Gathered<Base: Story.Painting.Place>: Story.Painting.Place {
             public var base: Base
             public var points: Story.Transition.Gather.Points
@@ -33,8 +32,6 @@
 
     extension Story.Painting.Place {
 
-        /// This place with its painting spreading from `coming` as it comes and contracting to `leaving` as it
-        /// leaves, each a point of the frame; `standing`, it covers the page from its first frame.
         public func gathering(from coming: Story.Transition.Gather.Share? = nil, to leaving: Story.Transition.Gather.Share? = nil, standing: Bool = false) -> Story.Painting.Gathered<Self> {
             Story.Painting.Gathered(self, points: .init(coming: coming, leaving: leaving, standing: standing))
         }

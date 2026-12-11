@@ -11,7 +11,6 @@
     public import Transcript_Heard
 
     extension Story {
-        /// A told film's command line: `Film.Command` of a film laid on its tempo or on its read.
         public enum Command {}
     }
 
@@ -32,7 +31,6 @@
             }
         }
 
-        /// What the file at `path` heard, or nil where there is none.
         public static func heard(_ path: Path) throws(Error) -> Transcript.Heard? {
             guard File(path).stat.exists else { return nil }
             let bytes = try bytes(path)
@@ -45,15 +43,8 @@
     }
 
     extension Story.Command {
-        /// How far the voice must lie over what is under it, between 300 and 3400 cycles a second, for the
-        /// line of a review to count a moment as over it.
         public static var cover: Signal<Float>.Decibel { 6 }
 
-        /// The line of a review that says how far `voice` lies over `under`, the two as the mix adds them, in
-        /// the band speech is understood from: every twentieth of a second where the voice lies within 15 dB of
-        /// its own typical level, so a breath and the tail of a word are not counted. It gives the typical
-        /// level, the lowest tenth, and how many seconds lie under `cover`. It does not say where a word is
-        /// lost: `lost` does, from what is heard.
         public static func level(of voice: Signal<Float>, over under: Signal<Float>) -> [Swift.String] {
             let hop = Cardinal(UInt(Swift.max(1, voice.rate.nearest(to: 0.05).exactly(Int.self) ?? 1)))
             let step = Double(Int(bitPattern: hop)) / voice.rate.frequency.approximation(as: Double.self)
@@ -67,22 +58,12 @@
             ]
         }
 
-        /// The lines of a review that say where each effect begins and how far it lies under the voice there:
-        /// `effects` and `voice` as the mix adds them, the effects alone. An effect begins where the effects' level,
-        /// taken every hundredth of a second, comes up out of silence or rises fourfold in power within eight
-        /// hundredths, no sooner than `apart` seconds after the one before. Each line gives the second it begins
-        /// at; its level over its first three tenths of a second and the voice's over the same stretch, in dB
-        /// against full scale, a silent voice having none; how far its left channel lies over its right, in dB;
-        /// and the frequency at which it is strongest there, found to a cycle between 200 and 8000 cycles a
-        /// second, which for a hiss says little and for a bell says its pitch. A sound that swells is still one
-        /// sound: it begins once, where it comes up out of silence.
         public static func effects(_ effects: Signal<Float>, under voice: Signal<Float>, apart: Double = 0.15) -> [Swift.String] {
             let hertz = effects.rate.frequency.approximation(as: Double.self)
             let hop = Swift.max(1, Int((hertz / 100).rounded()))
             func channels(_ signal: Signal<Float>) -> [[Float]] {
                 (0..<Int(bitPattern: signal.channels)).map { signal.channel(Ordinal(UInt($0))) }
             }
-            /// The mean power of each hundredth of a second of `samples`.
             func powers(_ samples: [Float]) -> [Double] {
                 (0..<(samples.count / hop)).map { window in
                     samples[(window * hop)..<((window + 1) * hop)].reduce(0.0) { $0 + Double($1) * Double($1) } / Double(hop)
@@ -94,7 +75,6 @@
             func level(_ power: Double) -> Swift.String {
                 power > 1e-12 ? "\(decimals(10 * Double.log10(power), 1)) dB" : "silent"
             }
-            /// The power of `samples` at `frequency`, by Goertzel's sum.
             func power(_ samples: ArraySlice<Float>, at frequency: Double) -> Double {
                 let coefficient = 2 * Double.cos(2 * Double.pi * frequency / hertz)
                 var (first, second) = (0.0, 0.0)
@@ -132,8 +112,6 @@
             return ["effects\t\(lines.count) begin"] + lines
         }
 
-        /// The lines of a review that name the words the mix loses: those of `script` heard in the voice alone,
-        /// `clear`, and not heard, or heard only as a slip, in the mix, `mixed`; each with the second it is said at.
         public static func lost(_ script: Transcript.Script, clear: Transcript, mixed: Transcript) -> [Swift.String] {
             let alone = Transcript.Alignment(script, to: clear)
             let lost = alone.lost(in: Transcript.Alignment(script, to: mixed))
@@ -144,7 +122,6 @@
                 }
         }
 
-        /// A number written with `places` decimals.
         static func decimals(_ value: Double, _ places: Int) -> Swift.String {
             guard value.isFinite else { return value < 0 ? "-inf" : "inf" }
             var scale = 1.0

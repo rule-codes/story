@@ -2,7 +2,6 @@ public import Dependency
 
 extension Motion.Format {
 
-    /// The key of the format a frame is drawn in.
     enum Key {}
 }
 

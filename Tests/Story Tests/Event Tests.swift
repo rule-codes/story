@@ -1,6 +1,6 @@
+import IETF_RFC_5646
 import Ordinal
 import Picture
-import IETF_RFC_5646
 import Rational
 import Story
 import Testing
@@ -11,7 +11,6 @@ struct `Event Tests` {
         case box
     }
 
-    /// A place where a knock is heard half a second into every line, and a bell long after everything.
     struct Hall: Story.Place {
         enum Turn: Hashable, Sendable {}
 
@@ -30,7 +29,6 @@ struct `Event Tests` {
         }
     }
 
-    /// A place that says nothing of what happens in it.
     struct Field: Story.Place {
         enum Turn: Hashable, Sendable {}
 

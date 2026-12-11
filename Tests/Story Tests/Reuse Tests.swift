@@ -11,7 +11,6 @@
 
     @Suite
     struct `Reuse Tests` {
-        /// Reads the clock through its sheet: painted anew whenever the clock moves.
         struct Mover: Watercolor.Painting, Hashable {
             var x: Double
 
@@ -22,7 +21,6 @@
             }
         }
 
-        /// Asks the stage for an easing: settled once the easing has ended.
         struct Riser: Watercolor.Painting, Hashable {
             var x: Double
 
@@ -34,12 +32,11 @@
             }
         }
 
-        /// Asks nothing but the pen.
         struct Fence: Watercolor.Painting, Hashable {
             var posts: Int
 
             func paint(on sheet: inout Watercolor.Sheet) {
-                (0..<posts).forEach { post in
+                for post in 0..<posts {
                     let x = 200 + 60 * Double(post)
                     sheet.line([Picture.Plane.Point<2>([x, 800]), Picture.Plane.Point<2>([x + 4, 700])])
                 }

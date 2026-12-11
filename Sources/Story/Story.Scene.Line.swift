@@ -2,7 +2,6 @@ public import Rational
 
 extension Story.Scene {
 
-    /// A line of a scene with its turn held without its type.
     public struct Line: Sendable {
         public var turn: Story.Turn?
         public var framing: Story.Framing?

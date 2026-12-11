@@ -12,8 +12,6 @@ public import Titling
 
 extension Story.Schedule where Scene == Story.Scene {
 
-    /// A schedule laid as `read` was recorded: each beat starts at its anchor and lasts until the next one starts
-    /// (the last until the read's end), and each of its lines happens at its own anchor.
     public init(_ script: Story.Screenplay<Scene, Theme>, read: Story.Read) throws(Story.Read.Error) {
         var missing: [Swift.String] = []
         func instant(_ anchor: Story.Anchor?, _ name: Swift.String) -> Rational {
@@ -45,8 +43,6 @@ extension Story.Schedule where Scene == Story.Scene {
 
 extension Story.Schedule where Scene == Story.Scene {
 
-    /// What the place of beat `index` sees `age` into the beat, or as a still for nil: the stage of its passage,
-    /// `stage(_:at:)`, and the instant of each turn and framing, counted from the start of the passage.
     public func moment(_ index: Ordinal, at age: Rational?) -> Story.Moment {
         let layers = beats.layers
         let range = passage(of: index)
@@ -55,7 +51,7 @@ extension Story.Schedule where Scene == Story.Scene {
         let origin = layers[first].lifetime.lowerBound
         var turns: [Story.Moment.Turn] = []
         var framings: [Story.Framing.Cue] = []
-        (first...last).forEach { beat in
+        for beat in first...last {
             let timed = layers[beat]
             if let opening = timed.content.beat.scene.opening {
                 framings.append(Story.Framing.Cue(at: beat == first ? 0 : timed.lifetime.lowerBound - origin, framing: opening))
@@ -76,14 +72,11 @@ extension Story.Schedule where Scene == Story.Scene {
         return Story.Moment(stage: stage, turns: turns, framings: framings, card: layers[Int(bitPattern: index)].content.card)
     }
 
-    /// The way the beat at `position` gives way to the next: the beat's own, or its place's.
     func way(after position: Int) -> Story.Transition.Way {
         let beat = beats.layers[position].content.beat
         return beat.way ?? beat.scene.way
     }
 
-    /// The last frame of the passage before beat `index`, where that passage leaves whole and beat `index`, the
-    /// first of its own passage, is washed over it; nil otherwise.
     func before(_ index: Ordinal, at rate: Rate) -> (scene: Story.Scene, moment: Story.Moment)? {
         let position = Int(bitPattern: index)
         guard position > 0, !beats.layers[position].content.beat.continues, way(after: position - 1) == .washes else { return nil }
@@ -94,10 +87,6 @@ extension Story.Schedule where Scene == Story.Scene {
 }
 
 extension Story.Schedule where Scene == Story.Scene {
-    /// How much of each word of `subtitle`, the lines of beat `index`, shows at `clock` seconds into the beat,
-    /// on a stage whose words fade with it: a line's words come in from a little before it is heard, one after
-    /// another, and stay until the next line's come in; the last line's stay until the beat ends, and for good
-    /// in a beat that rests, and to the last frame of a beat whose passage leaves whole, washed over.
     func subtitled(_ index: Ordinal, _ subtitle: Titling.Subtitle, at clock: Rational) -> Titling.Subtitle.Moment {
         let timed = self[index]
         let start = timed.lifetime.lowerBound
@@ -119,13 +108,6 @@ extension Story.Schedule where Scene == Story.Scene {
         )
     }
 
-    /// The film this schedule lays, at `format` over `ground`: each beat a part over its lifetime, its place
-    /// drawing each frame's moment with `face` bound as the frame's typeface and the beat's lines set as a
-    /// `Titling.Subtitle` at `place` in `style` over it; its proofs those of `proofs(rate:)`. A frame is the
-    /// beat's at the start of the frame. The words that stand on the last frame of the passage before go as the
-    /// wash sets in. A passage that is washed in lies over the last frame of the one before, as far as the wash
-    /// has run. The lines said now are read from their first word: they lie over the wash, not under it, and
-    /// their band comes with them, or as the wash reaches the foot.
     public func cut(
         _ format: Motion.Format,
         over ground: Picture.Color,
@@ -187,9 +169,6 @@ extension Story.Schedule where Scene == Story.Scene {
 
 extension Story.Schedule where Scene == Story.Scene {
 
-    /// What happens in the picture of the beat named `name`, as its place says, at the instants of the film, in
-    /// order: only what happens while the beat is on screen. A place counts from the start of its passage, so
-    /// what a beat that continues a passage shows is found under that beat's own name.
     public func events(in name: Swift.String) -> [Story.Event] {
         guard let index = index(of: name) else { return [] }
         let layers = beats.layers
@@ -205,14 +184,10 @@ extension Story.Schedule where Scene == Story.Scene {
             .sorted { $0.at < $1.at }
     }
 
-    /// The instants of the film at which `what` happens in the picture of the beat named `name`, in order; none
-    /// where the beat's place never says so.
     public func happened(_ what: some Hashable & Sendable, in name: Swift.String) -> [Rational] {
         events(in: name).filter { $0.names(what) }.map(\.at)
     }
 
-    /// The instants of the film at which one passage gives way to the next by `way`, in order: the start of each
-    /// passage that comes so. A wash runs down the page from there for `Story.Transition.Wash.span`.
     public func turned(by way: Story.Transition.Way) -> [Rational] {
         let layers = beats.layers
         return layers.indices.dropFirst().compactMap { position in

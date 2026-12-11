@@ -8,9 +8,6 @@
 
     extension Story.Painting {
 
-        /// A story's place painted in watercolour: its `body` declares the paintings of the frame in scope, usually
-        /// ``Story/Painting/Layer``s from the farthest to the nearest. The body's own modifiers set the sheet's seed and
-        /// the camera; everything else follows from the frame's inputs.
         public protocol Place: Story.Place {
             @Story.Painting.Scene.Builder var body: Story.Painting.Scene { get }
         }
@@ -24,14 +21,10 @@
 
     extension Picture.Making {
 
-        /// How the picture of `place` at the frame in scope is made.
         public init<Place: Story.Painting.Place>(of place: Place, over: [Picture.Element] = []) {
             self.init(staging: { place.body }, over: over)
         }
 
-        /// How the picture of the frame in scope is made from the painting `staging` gives, read when the picture
-        /// is made, and set down at once inside an undrawn place's making, and in a passage that is washed in or
-        /// whose painting gathers: the wash or the pool uncovers a painting that is there, lines and all.
         public init(staging painting: @escaping @Sendable () -> Story.Painting.Scene, over: [Picture.Element] = []) {
             self.init { kept in
                 @Dependency(\.setDown) var setDown
@@ -45,8 +38,6 @@
 
     extension Picture {
 
-        /// The picture of the frame in scope: `painting` on a sheet of the frame's format and medium, seen through
-        /// the camera its setup and the moment's framings give, turned in and out by the frame's transition.
         init(staging painting: Story.Painting.Scene, over: [Picture.Element], keeping kept: Picture.Kept) {
             @Dependency(\.stage) var stage
             @Dependency(\.moment) var moment
@@ -89,8 +80,6 @@
                 self.init(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition), over: lettering + over)
                 return
             }
-            // The painting gathers: it is cut to its pool over bare paper, and what is written on it with it. What
-            // is laid over the picture lies over both, whole.
             let bare = Watercolor.Sheet(seed: Threefry.Key(seed: setup.seed ?? 0), paper: sheet.paper, nodes: sheet.nodes)
             self = Story.Transition.Gather.picture(
                 of: Picture(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition)),
@@ -106,8 +95,6 @@
 
     extension Story.Stage {
 
-        /// How much paper is kept white under a figure whose layer runs in from `start`: none until its wash has
-        /// arrived, then most of it, fading with the ink under `transition`.
         public func reserve(from start: Rational, _ transition: Story.Transition = .page) -> Double {
             0.9 * eased(Easing<Double>.settle, from: start - Self.lead + 0.25, over: 0.6) * ink(transition)
         }

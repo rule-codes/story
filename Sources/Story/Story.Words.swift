@@ -1,12 +1,8 @@
-import Ordinal
 public import IETF_RFC_5646
+import Ordinal
 
 extension Story {
 
-    /// Every word a film says in one language, by key in the order they are said. A key's text is split into lines
-    /// by `|`; a `/` or `//` between words is a pause; `{name}` is a mark, the end of the word it follows or the
-    /// start of the word it precedes, or the end of its paragraph where it stands alone after the last word, so a
-    /// script can name a moment of the read in any language.
     public struct Words: Sendable, Hashable {
         public var language: IETF.RFC.`5646`.Tag
         public var order: [Swift.String]
@@ -28,7 +24,6 @@ extension Story {
 extension Story.Words {
     public static let pauses: Set<Swift.String> = ["/", "//"]
 
-    /// Splits the text for `key` into lines of words, stripping pauses and marks.
     public func lines(_ key: Swift.String) -> [[Swift.String]] {
         (text[key] ?? "")
             .split(separator: "|")
@@ -41,13 +36,11 @@ extension Story.Words {
             .filter { !$0.isEmpty }
     }
 
-    /// Deduplicates `keys` in first-appearance order and pairs each with its parsed lines.
     public func script(_ keys: [Swift.String]) -> [(key: Swift.String, lines: [[Swift.String]])] {
         var seen: Set<Swift.String> = []
         return keys.filter { seen.insert($0).inserted }.map { ($0, lines($0)) }
     }
 
-    /// Every mark, as the anchor of the word it is on: the keys in order are the read's paragraphs.
     public func marks() throws(Story.Read.Error) -> [Swift.String: Story.Anchor] {
         var marks: [Swift.String: Story.Anchor] = [:]
         func add(_ name: Swift.String, _ anchor: Story.Anchor) throws(Story.Read.Error) {
@@ -83,7 +76,6 @@ extension Story.Words {
         return marks
     }
 
-    /// A word of the text with the marks before and after it taken off.
     static func token(_ text: Swift.Substring) -> (before: [Swift.String], word: Swift.String, after: [Swift.String]) {
         var before: [Swift.String] = []
         var after: [Swift.String] = []

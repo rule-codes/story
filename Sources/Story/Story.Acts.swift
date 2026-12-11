@@ -1,6 +1,5 @@
 extension Story {
 
-    /// Acts in order, as one script.
     public struct Acts<Theme: Hashable & Sendable>: Sendable {
         public var acts: [Story.Act<Story.Scene, Theme>]
 

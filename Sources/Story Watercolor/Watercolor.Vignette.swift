@@ -5,7 +5,6 @@
 
     extension Watercolor.Vignette {
 
-        /// A vignette open almost to the edges of a format.
         public static func open(on format: Motion.Format, seed: UInt64) -> Self {
             Self(
                 center: format.point(at: Scale([0.5, 0.5])),

@@ -11,13 +11,10 @@ import Timeline
 
 extension Story {
 
-    /// A place by itself, to be looked at: its picture as a still, or at any second of a passage in which its turns
-    /// happen one after another.
     public struct Proof: Sendable {
         public var name: Swift.String
         public var format: Motion.Format
         public var length: Rational
-        /// The picture at a second of the passage, or as a still for nil.
         public var picture: @Sendable (Rational?) throws(Typesetting.Error) -> Picture
 
         public init(name: Swift.String, format: Motion.Format, length: Rational, picture: @escaping @Sendable (Rational?) throws(Typesetting.Error) -> Picture) {
@@ -30,12 +27,10 @@ extension Story {
 }
 
 extension Story.Proof {
-    /// When the first turn happens, how long after it each next one, and how long the passage goes on after the last.
     public static var lead: Rational { 1 }
     public static var spacing: Rational { 1.5 }
     public static var tail: Rational { 4 }
 
-    /// `place` with the turns given, in order.
     public init<P: Story.Place>(_ name: Swift.String, on format: Motion.Format = .wide, _ place: P, turns: [P.Turn], framing: Story.Framing = .wide) {
         let timed = turns.enumerated().map { index, turn in
             Story.Moment.Turn(turn, at: Self.lead + Self.spacing * Rational(index))
@@ -48,15 +43,12 @@ extension Story.Proof {
         }
     }
 
-    /// `place` with every turn it has, in the order they are declared.
     public init<P: Story.Place>(_ name: Swift.String, on format: Motion.Format = .wide, _ place: P, framing: Story.Framing = .wide) where P.Turn: CaseIterable {
         self.init(name, on: format, place, turns: Swift.Array(P.Turn.allCases), framing: framing)
     }
 }
 
 extension Story.Proof {
-    /// A film of this proof alone, over `ground`: one part, named as the proof, as long as its passage, each frame
-    /// the proof's picture at the start of the frame, with `face` bound as the frame's typeface.
     public func film(over ground: Picture.Color, face: ISO.`14496`.`22`.FontFile) -> Film::Film.Cut<Swift.String> {
         let rate = format.rate
         let part = Timeline.Layer(
@@ -78,13 +70,8 @@ extension Story.Proof {
 }
 
 extension Story.Proof {
-    /// How long before its passage ends a proof is shown on a sheet, so its last turn has happened.
     public static var shown: Rational { 1.5 }
 
-    /// A film of `proofs` to print on one sheet: each proof is one frame of `format`, in order, its picture `shown`
-    /// seconds before its passage ends, scaled to 92% of the frame's height (never larger than it is) and centred
-    /// across it, with its name set under it in `face` at 64 points, 40 points above the foot, painted in `ink`. The
-    /// reel proof `name` prints every frame, `columns` to a row.
     public static func sheet(
         _ proofs: [Self],
         on format: Motion.Format = .wide,

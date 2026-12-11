@@ -2,7 +2,6 @@ public import Dependency
 
 extension Story.Camera {
 
-    /// The key of the camera a frame is seen through.
     public enum Key {}
 }
 

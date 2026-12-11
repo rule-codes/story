@@ -8,7 +8,6 @@ import Testing
 
 @Suite
 struct `Proof Tests` {
-    /// A face made in memory: every character the missing glyph, a box, and the space without ink.
     static let face = ISO.`14496`.`22`.FontFile(
         sketches: [
             ISO.`14496`.`22`.Sketch(advance: 500, contours: [[(40, 0), (460, 0), (460, 700), (40, 700)]]),

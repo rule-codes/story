@@ -3,8 +3,6 @@
     import Synchronization
 
     extension Story.Command {
-        /// A value made once and kept: the first to ask makes it, and everyone after is given what was made. A
-        /// making that fails is tried again by the next to ask.
         final class Once<Value: Sendable>: Sendable {
             private let kept = Mutex<Value?>(nil)
 

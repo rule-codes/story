@@ -1,7 +1,5 @@
 extension Story {
 
-    /// A turn of some place, held without its type: a scene of any place carries its turns as these, and a place
-    /// asks a moment for its own by value.
     public struct Turn: Sendable {
         public let value: any Hashable & Sendable
 

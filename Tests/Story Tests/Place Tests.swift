@@ -1,7 +1,7 @@
 import Dependency
+import IETF_RFC_5646
 import Ordinal
 import Picture
-import IETF_RFC_5646
 import Rational
 import Story
 import Testing
@@ -159,7 +159,7 @@ struct `Place Tests` {
     func `frames drawn at once on several threads each see only their own inputs`() async {
         let room = Room()
         let wrong = await withTaskGroup(of: Bool.self) { group in
-            (0..<400).forEach { frame in
+            for frame in 0..<400 {
                 group.addTask {
                     let instant = Rational(frame)
                     let moment = Story.Moment(
@@ -234,7 +234,6 @@ struct `Place Tests` {
         #expect(arrived.position == 100)
     }
 
-    /// A place that is always washed over.
     struct Shore: Story.Place {
         enum Turn: Hashable, Sendable {}
 

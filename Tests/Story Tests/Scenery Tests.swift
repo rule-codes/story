@@ -135,11 +135,9 @@
             }
             let early = Self.moment(0.2)
             #expect(try Lined().undrawn().picture(early, on: .wide) == SetDown().picture(early, on: .wide))
-            // The pen has only begun the line; set down at once, it is all there.
             #expect(try Lined().undrawn().picture(early, on: .wide) != Lined().picture(early, on: .wide))
         }
 
-        /// A yard that binds the medium and the transition to its own making, as a house of places does.
         struct Bound: Story.Painting.Place {
             typealias Turn = Yard.Turn
 
@@ -178,7 +176,6 @@
             let title = Story.Title([.init("Yard", size: 120, baseline: 540)], .fadingIn(from: 0, over: 1))
             let titled = Yard().titled(title, ink: Picture.Color(hex: 0x203040))
             #expect(titled.title.lines.map(\.text) == ["Yard"])
-            // No typeface is bound here, so the title lays no words and the picture is the place's own.
             #expect(try titled.picture(Self.moment(3), on: .wide) == Yard().picture(Self.moment(3), on: .wide))
         }
     }

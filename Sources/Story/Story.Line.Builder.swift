@@ -1,6 +1,5 @@
 extension Story.Line {
 
-    /// Collects a beat's lines in the order they are said.
     @resultBuilder
     public enum Builder {
         public static func buildExpression(_ line: Story.Line<Turn>) -> [Story.Line<Turn>] {

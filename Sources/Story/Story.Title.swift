@@ -3,9 +3,6 @@ public import Picture
 
 extension Story {
 
-    /// Words laid over a place in the film's typeface, multiplied into the paper: a title, a byline, an end. Each
-    /// line is centred on the format, its size and baseline in points of a 1920-wide frame, and set smaller where it
-    /// would be wider than most of the frame.
     public struct Title: Sendable {
         public var lines: [Line]
         public var showing: Showing
@@ -19,8 +16,6 @@ extension Story {
 
 extension Story.Title {
 
-    /// The words as laid over the frame in scope, painted in `tint`, or nothing where they are not shown or no
-    /// typeface is bound.
     public func elements(_ tint: Picture.Color) -> [Picture.Element] {
         @Dependency(\.stage) var stage
         @Dependency(\.format) var format
@@ -41,8 +36,6 @@ extension Story.Title {
         return set.isEmpty ? [] : [.layer(Picture.Layer(Picture(set), opacity: Float(opacity), blend: .multiply))]
     }
 
-    /// How much of the words is shown on `stage`: as much as its showing gives, and no more than the ink under
-    /// `transition`, so that the words leave with the drawing.
     public func opacity(on stage: Story.Stage, _ transition: Story.Transition) -> Double {
         showing.opacity(on: stage) * stage.ink(transition)
     }
