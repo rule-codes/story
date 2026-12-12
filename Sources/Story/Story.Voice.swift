@@ -48,8 +48,8 @@ extension Story.Voice {
         self.init(lines)
     }
 
-    public static var pace: Rational { Story.fraction(9, 25) }
-    public static var pause: Rational { Story.fraction(7, 10) }
+    public static var pace: Rational { Story.Spans.pace }
+    public static var pause: Rational { Story.Spans.pause }
 
     public init(estimating script: [(key: Key, lines: [[Swift.String]])]) {
         var at: Rational = .zero

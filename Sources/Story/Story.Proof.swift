@@ -27,9 +27,9 @@ extension Story {
 }
 
 extension Story.Proof {
-    public static var lead: Rational { 1 }
-    public static var spacing: Rational { 1.5 }
-    public static var tail: Rational { 4 }
+    public static let lead: Rational = 1
+    public static let spacing: Rational = 1.5
+    public static let tail: Rational = 4
 
     public init<P: Story.Place>(_ name: Swift.String, on format: Motion.Format = .wide, _ place: P, turns: [P.Turn], framing: Story.Framing = .wide) {
         let timed = turns.enumerated().map { index, turn in
@@ -70,7 +70,7 @@ extension Story.Proof {
 }
 
 extension Story.Proof {
-    public static var shown: Rational { 1.5 }
+    public static let shown: Rational = 1.5
 
     public static func sheet(
         _ proofs: [Self],

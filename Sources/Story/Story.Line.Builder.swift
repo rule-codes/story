@@ -23,7 +23,10 @@ extension Story.Line {
         }
 
         public static func buildArray(_ lines: [[Story.Line<Turn>]]) -> [Story.Line<Turn>] {
-            lines.flatMap { $0 }
+            var joined: [Story.Line<Turn>] = []
+            joined.reserveCapacity(lines.reduce(0) { $0 + $1.count })
+            for part in lines { joined.append(contentsOf: part) }
+            return joined
         }
     }
 }

@@ -29,7 +29,7 @@ extension Story.Moment {
 
     public static let still = Self(stage: .still)
 
-    public static var anticipation: Rational { 0.15 }
+    public static let anticipation: Rational = 0.15
 
     public func at<T: Hashable & Sendable>(_ turn: T) -> Rational? {
         let erased = Story.Turn(turn)

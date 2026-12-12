@@ -6,7 +6,7 @@ extension Story.Camera {
 }
 
 extension Story.Camera.Key: Dependency::Dependency<Never>.Key {
-    public static var liveValue: Story.Camera {
-        Story.Camera(Story.Camera.Rig(.wide), push: 0, shots: [], at: 0)
-    }
+    public static var liveValue: Story.Camera { live }
+
+    private static let live = Story.Camera(Story.Camera.Rig(.wide), push: 0, shots: [], at: 0)
 }

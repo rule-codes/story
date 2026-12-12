@@ -21,11 +21,11 @@ extension Story {
 }
 
 extension Story.Schedule {
-    public static var lead: Rational { Story.fraction(9, 20) }
-    public static var gap: Rational { Story.fraction(3, 10) }
-    public static var tail: Rational { Story.fraction(23, 20) }
-    public static var tolerance: Rational { Story.fraction(1, 5) }
-    public static var joined: Rational { Story.fraction(1, 4) }
+    public static var lead: Rational { Story.Spans.lead }
+    public static var gap: Rational { Story.Spans.gap }
+    public static var tail: Rational { Story.Spans.tail }
+    public static var tolerance: Rational { Story.Spans.tolerance }
+    public static var joined: Rational { Story.Spans.joined }
 
     public var length: Rational { beats.span?.upperBound ?? .zero }
 

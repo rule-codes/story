@@ -23,7 +23,10 @@ extension Story.Act {
         }
 
         public static func buildArray(_ acts: [[Story.Act<Scene, Theme>]]) -> [Story.Act<Scene, Theme>] {
-            acts.flatMap { $0 }
+            var joined: [Story.Act<Scene, Theme>] = []
+            joined.reserveCapacity(acts.reduce(0) { $0 + $1.count })
+            for part in acts { joined.append(contentsOf: part) }
+            return joined
         }
     }
 }

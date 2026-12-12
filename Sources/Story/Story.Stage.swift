@@ -75,7 +75,8 @@ extension Story.Stage {
     }
 
     public var push: Double {
-        eased(Easing<Double>.glide, from: 0, over: length ?? 10)
+        guard clock.isLive else { return 1 }
+        return eased(Easing<Double>.glide, from: 0, over: length ?? 10)
     }
 
     public var shift: Double {
@@ -105,7 +106,7 @@ extension Story.Stage {
 }
 
 extension Story.Stage {
-    public static var inking: Rational { 0.12 }
+    public static let inking: Rational = 0.12
 
     public static func cues(_ lines: [Range<Rational>]) -> [(from: Rational, until: Rational?)] {
         lines.indices.map { line in
