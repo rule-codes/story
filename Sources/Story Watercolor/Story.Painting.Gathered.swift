@@ -32,8 +32,12 @@
 
     extension Story.Painting.Place {
 
-        public func gathering(from coming: Story.Transition.Gather.Share? = nil, to leaving: Story.Transition.Gather.Share? = nil, standing: Bool = false) -> Story.Painting.Gathered<Self> {
-            Story.Painting.Gathered(self, points: .init(coming: coming, leaving: leaving, standing: standing))
+        public func gathering(
+            from coming: Story.Transition.Gather.Share? = nil,
+            to leaving: Story.Transition.Gather.Share? = nil,
+            arrival: Story.Transition.Gather.Arrival = .drained
+        ) -> Story.Painting.Gathered<Self> {
+            Story.Painting.Gathered(self, points: .init(coming: coming, leaving: leaving, arrival: arrival))
         }
     }
 #endif

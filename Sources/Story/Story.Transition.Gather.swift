@@ -53,12 +53,12 @@ extension Story.Transition.Gather {
 
 extension Story.Stage {
 
-    public func gathered(_ transition: Story.Transition, standing: Bool = false) -> (covered: Double, leaving: Bool)? {
+    public func gathered(_ transition: Story.Transition, arrival: Story.Transition.Gather.Arrival = .drained) -> (covered: Double, leaving: Bool)? {
         guard clock.isLive, transition.gathers else { return nil }
         let least = Story.Transition.Gather.least
         var coming = 1.0
         var going = 1.0
-        if entry == .drains, !standing {
+        if entry == .drains, arrival == .drained {
             let even = eased(Easing<Double>.glide, from: 0, over: Story.Transition.Gather.spread)
             coming = least + (1 - least) * (0.65 * even + 0.35 * eased(Easing<Double>.settle, from: 0, over: Story.Transition.Gather.spread))
         }

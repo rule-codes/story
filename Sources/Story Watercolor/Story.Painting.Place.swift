@@ -76,7 +76,7 @@
                     seed: Threefry.Key(seed: 12)
                 )
             @Dependency(\.lettering) var lettering
-            guard let gathered = stage.gathered(transition, standing: gather.standing) else {
+            guard let gathered = stage.gathered(transition, arrival: gather.arrival) else {
                 self.init(sheet, vignette: vignette, ink: stage.ink(transition), placed: stage.placed(width: size.width, transition), over: lettering + over)
                 return
             }
