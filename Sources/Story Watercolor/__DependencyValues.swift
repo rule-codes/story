@@ -3,7 +3,7 @@
     public import Dependency
     public import Watercolor
 
-    extension __DependencyValues {
+    extension __Dependency.Values {
 
         public var medium: Watercolor.Medium {
             get { self[Story.Painting.Medium.self] }

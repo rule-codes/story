@@ -1,7 +1,7 @@
 public import Dependency
 public import ISO_14496_22
 
-extension __DependencyValues {
+extension __Dependency.Values {
 
     public var stage: Story.Stage {
         get { self[Story.Stage.Key.self] }
