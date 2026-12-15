@@ -4,6 +4,8 @@
 
     extension Story.Command {
         final class Once<Value: Sendable>: Sendable {
+            // swift-linter:disable:next lock without reason
+            // REASON: made once from the synchronous sound closures of Story.Film, which run on any thread; no await inside.
             private let kept = Mutex<Value?>(nil)
 
             init() {}
