@@ -59,14 +59,14 @@
                     throw .decoding(voice)
                 #endif
             }
-            film.sound = { () throws(Film::Film.Failure) in
+            film.sound = { _ throws(Film::Film.Failure) in
                 do throws(Story.Command.Error) {
                     return try sound.mix(try told())
                 } catch {
                     throw Film::Film.Failure(error.reason)
                 }
             }
-            film.ducked = { () throws(Film::Film.Failure) in
+            film.ducked = { _ throws(Film::Film.Failure) in
                 do throws(Story.Command.Error) {
                     return try sound.ducked(try told())
                 } catch {
