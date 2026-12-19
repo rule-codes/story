@@ -8,10 +8,10 @@ import Testing
 
 @Suite
 struct `Proof Tests` {
-    static let face = ISO.`14496`.`22`.FontFile(
+    static let face = ISO.`1449622`.FontFile(
         sketches: [
-            ISO.`14496`.`22`.Sketch(advance: 500, contours: [[(40, 0), (460, 0), (460, 700), (40, 700)]]),
-            ISO.`14496`.`22`.Sketch(advance: 250),
+            ISO.`1449622`.Sketch(advance: 500, contours: [[(40, 0), (460, 0), (460, 700), (40, 700)]]),
+            ISO.`1449622`.Sketch(advance: 250),
         ],
         mapping: [0x20: 1]
     )
