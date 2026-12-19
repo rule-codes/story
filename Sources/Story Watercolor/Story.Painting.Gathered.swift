@@ -22,22 +22,26 @@
 
         public var way: Story.Transition.Way { base.way }
 
+        public var leaving: Story.Transition.Gather.Share? { points.leaving }
+
         public func events(on stage: Story.Stage) -> [Story.Event] { base.events(on: stage) }
 
         public func making(over: [Picture.Element]) -> Picture.Making {
             let points = points
-            return base.making(over: over).binding { $0.gather = points }
+            return base.making(over: over).binding {
+                $0.gather.leaving = points.leaving
+                $0.gather.arrival = points.arrival
+            }
         }
     }
 
     extension Story.Painting.Place {
 
         public func gathering(
-            from coming: Story.Transition.Gather.Share? = nil,
             to leaving: Story.Transition.Gather.Share? = nil,
             arrival: Story.Transition.Gather.Arrival = .drained
         ) -> Story.Painting.Gathered<Self> {
-            Story.Painting.Gathered(self, points: .init(coming: coming, leaving: leaving, arrival: arrival))
+            Story.Painting.Gathered(self, points: .init(leaving: leaving, arrival: arrival))
         }
     }
 #endif

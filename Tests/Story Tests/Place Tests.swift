@@ -263,6 +263,22 @@ struct `Place Tests` {
         #expect(Room().way == .drains)
     }
 
+    struct Cliff: Story.Place {
+        enum Turn: Hashable, Sendable {}
+
+        var leaving: Story.Transition.Gather.Share? { .init(0.25, 0.75) }
+
+        func making(over: [Picture.Element]) -> Picture.Making {
+            Picture.Making { _ in Picture(over) }
+        }
+    }
+
+    @Test
+    func `a scene keeps the point its place leaves at, for the scene after it to come from`() {
+        #expect(Story.Scene(Cliff()).leaving == .init(0.25, 0.75))
+        #expect(Story.Scene(Shore()).leaving == nil)
+    }
+
     @Test
     func `a calm transition fades the ink earlier than a page`() {
         let stage = Story.Stage(clock: .at(9), length: 10)

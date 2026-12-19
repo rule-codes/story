@@ -8,6 +8,8 @@ extension Story {
 
         var way: Story.Transition.Way { get }
 
+        var leaving: Story.Transition.Gather.Share? { get }
+
         func making(over: [Picture.Element]) -> Picture.Making
 
         func events(on stage: Story.Stage) -> [Story.Event]
@@ -22,6 +24,8 @@ extension Story.Place {
 extension Story.Place {
 
     public var way: Story.Transition.Way { .drains }
+
+    public var leaving: Story.Transition.Gather.Share? { nil }
 }
 
 extension Story.Place {

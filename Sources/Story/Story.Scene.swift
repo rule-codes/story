@@ -8,6 +8,7 @@ extension Story {
         public var opening: Story.Framing?
         public var lines: [Line]
         public var way: Story.Transition.Way
+        public var leaving: Story.Transition.Gather.Share?
 
         public init<P: Story.Place>(_ place: P, opening: Story.Framing? = nil, lines: [Story.Line<P.Turn>] = []) {
             self.picture = { moment, format, over, kept throws(Typesetting.Error) in
@@ -16,6 +17,7 @@ extension Story {
             self.events = { stage in place.events(on: stage) }
             self.opening = opening
             self.way = place.way
+            self.leaving = place.leaving
             self.lines = lines.map { Line(turn: $0.turn.map { Story.Turn($0) }, framing: $0.framing, at: $0.at, span: $0.span) }
         }
     }

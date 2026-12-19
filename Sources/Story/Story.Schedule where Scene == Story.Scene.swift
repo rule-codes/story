@@ -142,7 +142,11 @@ extension Story.Schedule where Scene == Story.Scene {
                                 guard let before, let progress = Story.Transition.Wash.progress(at: age) else {
                                     return try scene.picture(moment, format, over, kept)
                                 }
-                                let next = try scene.picture(moment, format, [], kept)
+                                let next = try withDependencies {
+                                    $0.gather.coming = before.scene.leaving
+                                } operation: {
+                                    Result { () throws(Typesetting.Error) -> Picture in try scene.picture(moment, format, [], kept) }
+                                }.get()
                                 let last = kept.value { Story.Transition.Wash.Last() }
                                 let under = try last.picture(before: index) { kept throws(Typesetting.Error) in
                                     try before.scene.picture(before.moment, format, [], kept)
