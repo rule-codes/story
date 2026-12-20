@@ -29,13 +29,22 @@ extension Story.Voice {
                 held.map { Swift.min($0.lowerBound, span.lowerBound)..<Swift.max($0.upperBound, span.upperBound) } ?? span
         }
         let starts = spans.values.flatMap { $0.values.map(\.lowerBound) }.sorted()
+        var distinct: [Rational] = []
+        for start in starts where distinct.last != start { distinct.append(start) }
+        var successor: [Rational: Rational] = [:]
+        for index in distinct.indices.dropLast() { successor[distinct[index]] = distinct[index + 1] }
+        var reach: [Rational: Rational] = [:]
+        var current = -1
+        for word in transcript.words.map(\.span).sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            while current + 1 < distinct.count, distinct[current + 1] <= word.lowerBound { current += 1 }
+            guard current >= 0 else { continue }
+            let key = distinct[current]
+            reach[key] = Swift.max(reach[key] ?? word.upperBound, word.upperBound)
+        }
         for (paragraph, held) in spans {
             for (line, span) in held {
-                let next = starts.first { $0 > span.lowerBound }
-                let ends = transcript.words.map(\.span).filter { word in
-                    word.lowerBound >= span.lowerBound && next.map { word.lowerBound < $0 } ?? true
-                }
-                let heard = Swift.max(span.upperBound, ends.map(\.upperBound).max() ?? span.upperBound)
+                let next = successor[span.lowerBound]
+                let heard = Swift.max(span.upperBound, reach[span.lowerBound] ?? span.upperBound)
                 let end = next.map { Swift.max(span.upperBound, Swift.min(heard, $0)) } ?? heard
                 spans[paragraph, default: [:]][line] = span.lowerBound..<end
             }
