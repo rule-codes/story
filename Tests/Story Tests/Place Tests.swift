@@ -155,7 +155,7 @@ struct `Place Tests` {
         #expect(try room.making(over: []).picture(Picture.Kept()) == Room.expected(seconds: -1, enters: .infinity, width: 1920))
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `frames drawn at once on several threads each see only their own inputs`() async {
         let room = Room()
         let wrong = await withTaskGroup(of: Bool.self) { group in
