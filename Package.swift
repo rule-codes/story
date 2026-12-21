@@ -85,12 +85,12 @@ let package = Package(
             name: "Story Watercolor",
             dependencies: [
                 .target(name: "Story"),
-                .product(name: "Dependency", package: "dependency"),
-                .product(name: "Easing", package: "easing"),
-                .product(name: "Rate", package: "rate"),
-                .product(name: "Rational", package: "rational"),
-                .product(name: "Threefry", package: "threefry"),
-                .product(name: "Watercolor", package: "watercolor"),
+                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Watercolor"])),
+                .product(name: "Easing", package: "easing", condition: .when(traits: ["Watercolor"])),
+                .product(name: "Rate", package: "rate", condition: .when(traits: ["Watercolor"])),
+                .product(name: "Rational", package: "rational", condition: .when(traits: ["Watercolor"])),
+                .product(name: "Threefry", package: "threefry", condition: .when(traits: ["Watercolor"])),
+                .product(name: "Watercolor", package: "watercolor", condition: .when(traits: ["Watercolor"])),
             ]
         ),
         .target(
@@ -141,8 +141,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Story"),
                 .target(name: "Story Command"),
-                .product(name: "Transcript", package: "transcript"),
-                .product(name: "Transcript Dictation Speech", package: "transcript-dictation"),
+                .product(name: "Transcript", package: "transcript", condition: .when(traits: ["TranscriptDictation"])),
+                .product(name: "Transcript Dictation Speech", package: "transcript-dictation", condition: .when(traits: ["TranscriptDictation"])),
             ]
         ),
         .testTarget(
