@@ -125,14 +125,14 @@ extension Story.Schedule where Scene == Story.Scene {
                     let scene = timed.content.beat.scene
                     let before = self.before(index, at: rate)
                     var said: (lines: Titling.Subtitle, moment: Titling.Subtitle.Moment)?
-                    if before != nil, beats.layers[position - 1].content.beat.subtitled, let age = self.last(Ordinal(UInt(position - 1)), at: rate) {
+                    if before != nil, let age = self.last(Ordinal(UInt(position - 1)), at: rate) {
                         let lines = try Titling.Subtitle(beats.layers[position - 1].content.lines.layers.map(\.content.words), at: place, style: style)
                         said = (lines, self.subtitled(Ordinal(UInt(position - 1)), lines, at: age))
                     }
                     let leaving = said
                     return { frame, kept throws(Typesetting.Error) in
                         let age = rate.start(of: Integer(Int(bitPattern: frame.position)))
-                        let lines = timed.content.beat.subtitled ? self.subtitled(index, subtitle, at: age) : Titling.Subtitle.Moment(subtitle.words.map { _ in 0 }, band: 0)
+                        let lines = self.subtitled(index, subtitle, at: age)
                         let over = Picture(subtitle, at: lines).elements
                         let moment = self.moment(index, at: age)
                         let picture = withDependencies {
@@ -152,7 +152,7 @@ extension Story.Schedule where Scene == Story.Scene {
                                     try before.scene.picture(before.moment, format, [], kept)
                                 }
                                 var coming = lines
-                                if timed.content.beat.subtitled { coming.band = Swift.max(Story.Transition.Wash.settled(progress), Swift.min(1, lines.words.max() ?? 0)) }
+                                coming.band = Swift.max(Story.Transition.Wash.settled(progress), Swift.min(1, lines.words.max() ?? 0))
                                 let left = Story.Transition.Wash.left(progress)
                                 let going: [Picture.Element] =
                                     leaving.map { said in

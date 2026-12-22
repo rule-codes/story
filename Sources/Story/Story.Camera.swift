@@ -60,12 +60,6 @@ extension Story.Camera {
         return (zoom, subject)
     }
 
-    public func framed(_ shots: [Shot], at time: Rational) -> Self {
-        var camera = self
-        (camera.zoom, camera.subject) = Self.framing(shots, at: time, fallback: centre)
-        return camera
-    }
-
     public func texture(depth: Double) -> Double {
         if let held { return 1 / held }
         return 1 / ((1 + closer * depth * push) * zoom)

@@ -49,11 +49,6 @@ extension Story.Transition.Wash {
         let size = (top + (foot - top) * Swift.min(Swift.max(progress, 0), 1)) / radius
         return pool(Picture.Plane.Point<2>([width / 2, -radius]), radius: radius, size: size)
     }
-
-    public static func edge(_ progress: Double, on format: Motion.Format) -> Double {
-        let reveal = front(progress, on: format)
-        return reveal.seeds[0].center[1] + reveal.seeds[0].ry * reveal.seeds[0].size
-    }
 }
 
 extension Story.Transition.Wash {
