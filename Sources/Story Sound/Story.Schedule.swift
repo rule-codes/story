@@ -18,7 +18,7 @@
         public static var speech: ITU.R.BS.`1770`.Loudness { ITU.R.BS.`1770`.Loudness(-19) }
         public static var peak: Signal<Float>.Decibel { Signal<Float>.Decibel(-2) }
         public static var room: Signal<Float>.Decibel { Signal<Float>.Decibel(-58) }
-        public static var fade: Rational { 1.5 }
+        public static var fade: Rational { Story.Spans.fade }
 
         public func mix(
             _ tracks: [Theme: Signal<Float>],
@@ -158,8 +158,8 @@
     }
 
     extension Story.Schedule {
-        public static var handover: (out: Rational, in: Rational) { (0.6, 0.7) }
-        public static var crossfade: Rational { 0.4 }
+        public static var handover: (out: Rational, in: Rational) { Story.Spans.handover }
+        public static var crossfade: Rational { Story.Spans.crossfade }
 
         public func cues(_ motifs: [Theme: Story.Motif]) -> [Sound.Cue<Theme>] {
             let beats = self.beats.layers.map { (beat: $0.content.beat, start: $0.lifetime.lowerBound, end: $0.lifetime.upperBound) }

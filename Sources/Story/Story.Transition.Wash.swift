@@ -41,18 +41,23 @@ extension Story.Transition.Wash {
     static let margin = 70.0
 
     public static func front(_ progress: Double, on format: Motion.Format) -> Picture.Reveal {
+        let (radius, size) = reach(progress, on: format)
+        return pool(Picture.Plane.Point<2>([format.size.width.underlying / 2, -radius]), radius: radius, size: size)
+    }
+
+    private static func reach(_ progress: Double, on format: Motion.Format) -> (radius: Double, size: Double) {
         let (width, height) = (format.size.width.underlying, format.size.height.underlying)
         let radius = 2.4 * Swift.max(width, height)
         let top = (radius - margin) / strays.most
         let corner = ((radius + height) * (radius + height) + width * width / 4).squareRoot()
         let foot = (corner + margin) / strays.least
         let size = (top + (foot - top) * Swift.min(Swift.max(progress, 0), 1)) / radius
-        return pool(Picture.Plane.Point<2>([width / 2, -radius]), radius: radius, size: size)
+        return (radius, size)
     }
 
     public static func edge(_ progress: Double, on format: Motion.Format) -> Double {
-        let reveal = front(progress, on: format)
-        return reveal.seeds[0].center[1] + reveal.seeds[0].ry * reveal.seeds[0].size
+        let (radius, size) = reach(progress, on: format)
+        return radius * size - radius
     }
 }
 
