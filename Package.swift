@@ -105,7 +105,6 @@ let package = Package(
                 .product(name: "Sound", package: "sound"),
                 .product(name: "ITU R BS 1770", package: "itu-r-bs-1770"),
                 .product(name: "ITU R BS 1770 Signal", package: "itu-r-bs-1770"),
-                .product(name: "Numeric", package: "numeric"),
                 .product(name: "Threefry", package: "threefry"),
             ]
         ),
@@ -170,8 +169,6 @@ let package = Package(
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Sound", package: "sound"),
                 .product(name: "Threefry", package: "threefry"),
-                .product(name: "Timeline", package: "timeline"),
-                .product(name: "Titling", package: "titling"),
                 .product(name: "Transcript", package: "transcript"),
             ]
         ),
