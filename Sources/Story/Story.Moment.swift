@@ -54,7 +54,7 @@ extension Story.Moment {
     public func shots(
         _ subject: (Story.Framing.Cue) -> Picture.Plane.Point<2>,
         opening: Story.Camera.Shot? = nil,
-        span: Rational = 1.2
+        span: Rational = Story.Camera.Shot.span
     ) -> [Story.Camera.Shot] {
         var result: [Story.Camera.Shot] = opening.map { [$0] } ?? []
         for cue in framings {
