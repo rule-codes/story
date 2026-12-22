@@ -71,3 +71,6 @@ extension Story.Moment {
         return result.isEmpty ? [Story.Camera.Shot(at: 0, zoom: 1, subject: subject(Story.Framing.Cue(at: 0, framing: .wide)))] : result
     }
 }
+
+extension Story.Moment: Swift.Equatable {}
+extension Story.Moment: Swift.Hashable {}

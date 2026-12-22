@@ -17,3 +17,6 @@ extension Story {
         }
     }
 }
+
+extension Story.Act: Swift.Equatable where Scene: Swift.Equatable, Theme: Swift.Equatable {}
+extension Story.Act: Swift.Hashable where Scene: Swift.Hashable, Theme: Swift.Hashable {}

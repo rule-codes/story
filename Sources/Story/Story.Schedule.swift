@@ -192,3 +192,6 @@ extension Story.Schedule {
         return nil
     }
 }
+
+extension Story.Schedule: Swift.Equatable where Scene: Swift.Equatable, Theme: Swift.Equatable {}
+extension Story.Schedule: Swift.Hashable where Scene: Swift.Hashable, Theme: Swift.Hashable {}

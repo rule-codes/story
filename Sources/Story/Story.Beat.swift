@@ -48,3 +48,6 @@ extension Story.Beat {
     public var continues: Bool { continuity == .continues }
     public var rests: Bool { ending == .rests }
 }
+
+extension Story.Beat: Swift.Equatable where Scene: Swift.Equatable, Theme: Swift.Equatable {}
+extension Story.Beat: Swift.Hashable where Scene: Swift.Hashable, Theme: Swift.Hashable {}

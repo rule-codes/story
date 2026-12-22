@@ -14,3 +14,6 @@ extension Story.Schedule {
         }
     }
 }
+
+extension Story.Schedule.Timed: Swift.Equatable where Scene: Swift.Equatable, Theme: Swift.Equatable {}
+extension Story.Schedule.Timed: Swift.Hashable where Scene: Swift.Hashable, Theme: Swift.Hashable {}

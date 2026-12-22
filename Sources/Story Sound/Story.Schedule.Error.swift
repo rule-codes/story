@@ -11,4 +11,7 @@
             case missing(Theme)
         }
     }
+
+    extension Story.Schedule.Error: Swift.Equatable {}
+    extension Story.Schedule.Error: Swift.Hashable {}
 #endif

@@ -38,3 +38,6 @@ extension Story.Title.Showing {
         return Swift.max(0, Swift.min(1, shown))
     }
 }
+
+extension Story.Title.Showing: Swift.Equatable {}
+extension Story.Title.Showing: Swift.Hashable {}

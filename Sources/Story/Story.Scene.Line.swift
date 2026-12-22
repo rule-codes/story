@@ -16,3 +16,6 @@ extension Story.Scene {
         }
     }
 }
+
+extension Story.Scene.Line: Swift.Equatable {}
+extension Story.Scene.Line: Swift.Hashable {}
