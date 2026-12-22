@@ -87,6 +87,7 @@ let package = Package(
                 .target(name: "Story"),
                 .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Watercolor"])),
                 .product(name: "Easing", package: "easing", condition: .when(traits: ["Watercolor"])),
+                .product(name: "Picture Drawing", package: "picture", condition: .when(traits: ["Watercolor"])),
                 .product(name: "Rate", package: "rate", condition: .when(traits: ["Watercolor"])),
                 .product(name: "Rational", package: "rational", condition: .when(traits: ["Watercolor"])),
                 .product(name: "Threefry", package: "threefry", condition: .when(traits: ["Watercolor"])),
