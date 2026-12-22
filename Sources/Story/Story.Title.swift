@@ -40,3 +40,6 @@ extension Story.Title {
         showing.opacity(on: stage) * stage.ink(transition)
     }
 }
+
+extension Story.Title: Swift.Equatable {}
+extension Story.Title: Swift.Hashable {}

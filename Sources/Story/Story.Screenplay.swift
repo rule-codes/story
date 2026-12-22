@@ -37,3 +37,6 @@ extension Story.Screenplay {
         return nil
     }
 }
+
+extension Story.Screenplay: Swift.Equatable where Scene: Swift.Equatable, Theme: Swift.Equatable {}
+extension Story.Screenplay: Swift.Hashable where Scene: Swift.Hashable, Theme: Swift.Hashable {}

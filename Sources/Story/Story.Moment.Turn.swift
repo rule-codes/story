@@ -19,3 +19,6 @@ extension Story.Moment.Turn {
         self.init(Story.Turn(value), at: at)
     }
 }
+
+extension Story.Moment.Turn: Swift.Equatable {}
+extension Story.Moment.Turn: Swift.Hashable {}

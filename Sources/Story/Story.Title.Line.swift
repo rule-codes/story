@@ -11,3 +11,6 @@ extension Story.Title {
         }
     }
 }
+
+extension Story.Title.Line: Swift.Equatable {}
+extension Story.Title.Line: Swift.Hashable {}
