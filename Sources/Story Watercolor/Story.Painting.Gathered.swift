@@ -1,5 +1,6 @@
 #if Watercolor
     import Picture_Drawing
+    import Picture_Dependency
     public import Story
 
     extension Story.Painting {

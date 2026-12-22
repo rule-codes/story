@@ -6,6 +6,7 @@
     import Picture
     import Rational
     import Picture_Drawing
+    import Picture_Dependency
     import Watercolor
     import Testing
 
