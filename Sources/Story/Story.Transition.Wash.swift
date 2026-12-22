@@ -62,12 +62,16 @@ extension Story.Transition.Wash {
         leaving: [Picture.Element] = []
     ) -> Picture {
         let front = front(progress, on: format)
-        return Picture(
-            [.layer(Picture.Layer(last))] + leaving + [
-                .layer(Picture.Layer(Picture(next.elements + [front.mask()]))),
-                .layer(Picture.Layer(Picture(next.elements + [front.front([1], width: 46, softness: 12)]), opacity: Float(0.4 * wetness(progress)), blend: .multiply)),
-            ] + words
+        var elements: [Picture.Element] = []
+        elements.reserveCapacity(leaving.count + words.count + 3)
+        elements.append(.layer(Picture.Layer(last)))
+        elements.append(contentsOf: leaving)
+        elements.append(.layer(Picture.Layer(Picture(next.elements + [front.mask()]))))
+        elements.append(
+            .layer(Picture.Layer(Picture(next.elements + [front.front([1], width: 46, softness: 12)]), opacity: Float(0.4 * wetness(progress)), blend: .multiply))
         )
+        elements.append(contentsOf: words)
+        return Picture(elements)
     }
 
     public static func left(_ progress: Double) -> Double {

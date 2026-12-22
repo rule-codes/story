@@ -56,19 +56,37 @@ extension Story.Moment {
         opening: Story.Camera.Shot? = nil,
         span: Rational = Story.Camera.Shot.span
     ) -> [Story.Camera.Shot] {
-        var result: [Story.Camera.Shot] = opening.map { [$0] } ?? []
+        var result: [Story.Camera.Shot] = []
+        eachShot(subject, opening: opening, span: span, each: { result.append($0) })
+        return result
+    }
+
+    func eachShot(
+        _ subject: (Story.Framing.Cue) -> Picture.Plane.Point<2>,
+        opening: Story.Camera.Shot?,
+        span: Rational,
+        each body: (Story.Camera.Shot) -> Void
+    ) {
+        var isFirst = true
+        if let opening {
+            body(opening)
+            isFirst = false
+        }
         for cue in framings {
             guard let zoom = cue.framing.zoom else { continue }
-            result.append(
+            body(
                 Story.Camera.Shot(
-                    at: result.isEmpty ? 0 : cue.at,
+                    at: isFirst ? 0 : cue.at,
                     zoom: zoom,
                     subject: cue.framing.subject ?? subject(cue),
                     span: cue.span ?? span
                 )
             )
+            isFirst = false
         }
-        return result.isEmpty ? [Story.Camera.Shot(at: 0, zoom: 1, subject: subject(Story.Framing.Cue(at: 0, framing: .wide)))] : result
+        if isFirst {
+            body(Story.Camera.Shot(at: 0, zoom: 1, subject: subject(Story.Framing.Cue(at: 0, framing: .wide))))
+        }
     }
 }
 

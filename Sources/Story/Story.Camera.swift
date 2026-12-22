@@ -47,18 +47,30 @@ extension Story.Camera {
         fallback: Picture.Plane.Point<2>
     ) -> (zoom: Double, subject: Picture.Plane.Point<2>) {
         guard let first = shots.first else { return (1, fallback) }
-        var zoom = first.zoom
-        var subject = first.subject
+        var framed = (zoom: first.zoom, subject: first.subject)
         for shot in shots.dropFirst() {
-            let progress = Story.evaluated(Easing<Double>.glide, at: time, from: shot.at, over: shot.span)
-            zoom += (shot.zoom - zoom) * progress
-            subject = Picture.Plane.Point<2>([
+            framed = Self.gliding(framed, to: shot, at: time)
+        }
+        return framed
+    }
+
+    static func gliding(
+        _ framed: (zoom: Double, subject: Picture.Plane.Point<2>),
+        to shot: Shot,
+        at time: Rational
+    ) -> (zoom: Double, subject: Picture.Plane.Point<2>) {
+        let progress = Story.evaluated(Self.glide, at: time, from: shot.at, over: shot.span)
+        let (zoom, subject) = framed
+        return (
+            zoom + (shot.zoom - zoom) * progress,
+            Picture.Plane.Point<2>([
                 subject[0] + (shot.subject[0] - subject[0]) * progress,
                 subject[1] + (shot.subject[1] - subject[1]) * progress,
             ])
-        }
-        return (zoom, subject)
+        )
     }
+
+    private static let glide = Easing<Double>.glide
 
     public func texture(depth: Double) -> Double {
         if let held { return 1 / held }
