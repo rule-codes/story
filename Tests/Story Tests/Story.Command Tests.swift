@@ -166,14 +166,14 @@
             }
         }
 
-        static func style(_ face: ISO.`1449622`.FontFile, _: Motion.Format) -> Titling.Subtitle.Style {
+        static func style(_ face: ISO.`14496-22`.FontFile, _: Motion.Format) -> Titling.Subtitle.Style {
             `Story.Film Tests`.style
         }
 
         static func face() throws -> (directory: Swift.String, name: Swift.String) {
             let name = "story-command-tests.ttf"
             try Self.write(
-                try ISO.`1449622`.FontSubsetter(fontFile: `Story.Film Tests`.face).subset(characters: ["A", "b"]),
+                try ISO.`14496-22`.FontSubsetter(fontFile: `Story.Film Tests`.face).subset(characters: ["A", "b"]),
                 "/tmp/\(name)"
             )
             return ("/tmp", name)

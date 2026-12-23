@@ -63,7 +63,7 @@ extension Story.Film {
     public func cut(
         _ schedule: Story.Schedule<Story.Scene, Theme>,
         over ground: Picture.Color,
-        face: ISO.`1449622`.FontFile,
+        face: ISO.`14496-22`.FontFile,
         subtitles style: Titling.Subtitle.Style
     ) -> Film::Film.Cut<Swift.String> {
         let set = subtitles(style)
