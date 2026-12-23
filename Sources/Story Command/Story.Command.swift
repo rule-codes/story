@@ -1,6 +1,8 @@
 #if Command
     import Cardinal
     import File_System
+    import Film
+    import Film_Command
     import Numeric
     import Ordinal
     public import Path
@@ -53,8 +55,8 @@
             let least = Double(cover.value)
             let under = both.prefix { $0 < least }.count
             return [
-                "voice over music\t\(decimals(both[both.count / 2], 1)) dB typical, \(decimals(both[both.count / 10], 1)) dB lowest tenth, "
-                    + "\(decimals(Double(under) * step, 1)) s of \(decimals(Double(both.count) * step, 1)) s under \(decimals(least, 0)) dB (300-3400 Hz)"
+                "voice over music\t\(Film::Film.Command.decimals(both[both.count / 2], 1)) dB typical, \(Film::Film.Command.decimals(both[both.count / 10], 1)) dB lowest tenth, "
+                    + "\(Film::Film.Command.decimals(Double(under) * step, 1)) s of \(Film::Film.Command.decimals(Double(both.count) * step, 1)) s under \(Film::Film.Command.decimals(least, 0)) dB (300-3400 Hz)"
             ]
         }
 
@@ -73,7 +75,7 @@
                 powers.isEmpty ? 0 : powers.reduce(0, +) / Double(powers.count)
             }
             func level(_ power: Double) -> Swift.String {
-                power > 1e-12 ? "\(decimals(10 * Double.log10(power), 1)) dB" : "silent"
+                power > 1e-12 ? "\(Film::Film.Command.decimals(10 * Double.log10(power), 1)) dB" : "silent"
             }
             func power(_ samples: ArraySlice<Float>, at frequency: Double) -> Double {
                 let coefficient = 2 * Double.cos(2 * Double.pi * frequency / hertz)
@@ -95,9 +97,9 @@
                 guard before <= floor || window - last >= 30 else { continue }
                 last = window
                 let stretch = window..<Swift.min(window + 30, heard.count)
-                var line = "effect\t\(decimals(Double(window) / 100, 2)) s\t\(level(mean(heard[stretch]))), voice \(level(mean(said[stretch.clamped(to: said.indices)])))"
+                var line = "effect\t\(Film::Film.Command.decimals(Double(window) / 100, 2)) s\t\(level(mean(heard[stretch]))), voice \(level(mean(said[stretch.clamped(to: said.indices)])))"
                 if apiece.count == 2, mean(apiece[1][stretch]) > 0, mean(apiece[0][stretch]) > 0 {
-                    line += ", left \(decimals(10 * Double.log10(mean(apiece[0][stretch]) / mean(apiece[1][stretch])), 1)) dB over right"
+                    line += ", left \(Film::Film.Command.decimals(10 * Double.log10(mean(apiece[0][stretch]) / mean(apiece[1][stretch])), 1)) dB over right"
                 }
                 let samples = middle[(stretch.lowerBound * hop)..<(stretch.upperBound * hop)]
                 var (strongest, most, frequency) = (0.0, 0.0, 200.0)
@@ -107,7 +109,7 @@
                     frequency *= 1.0025
                 }
                 let near = stride(from: strongest * 0.995, through: strongest * 1.005, by: 0.5).max { power(samples, at: $0) < power(samples, at: $1) } ?? strongest
-                lines.append(line + ", strongest at \(decimals(near, 0)) Hz")
+                lines.append(line + ", strongest at \(Film::Film.Command.decimals(near, 0)) Hz")
             }
             return ["effects\t\(lines.count) begin"] + lines
         }
@@ -118,20 +120,8 @@
             let heard = alone.words.count { $0.heard != nil }
             return ["lost\t\(lost.count) of the \(heard) words heard in the voice alone, of \(script.words.count) in the script"]
                 + lost.map { word in
-                    "lost\t\(decimals(word.heard?.span.lowerBound.approximation ?? 0, 2)) s\t\(word.script.text)"
+                    "lost\t\(Film::Film.Command.decimals(word.heard?.span.lowerBound.approximation ?? 0, 2)) s\t\(word.script.text)"
                 }
-        }
-
-        static func decimals(_ value: Double, _ places: Int) -> Swift.String {
-            guard value.isFinite else { return value < 0 ? "-inf" : "inf" }
-            var scale = 1.0
-            for _ in 0..<places { scale *= 10 }
-            let whole = (abs(value) * scale).rounded()
-            let integer = Int(whole / scale)
-            let sign = value < 0 && whole > 0 ? "-" : ""
-            guard places > 0 else { return sign + "\(integer)" }
-            let fraction = Swift.String(Int(whole - Double(integer) * scale))
-            return sign + "\(integer)." + Swift.String(repeating: "0", count: Swift.max(places - fraction.count, 0)) + fraction
         }
     }
 #endif
