@@ -1,6 +1,5 @@
 public import Easing
 public import Ordinal
-public import Picture
 public import Rational
 
 extension Story {
@@ -41,27 +40,10 @@ extension Story.Stage {
 
     public var spoken: Rational { lines.last?.upperBound ?? .zero }
 
-    public func line(_ index: Ordinal) -> Rational {
-        guard !lines.isEmpty else { return .zero }
-        let position = Int(bitPattern: index)
-        return position < lines.count ? lines[position].lowerBound : spoken
-    }
-
-    public func lines(_ range: ClosedRange<Ordinal>) -> [Rational] {
-        let lower = Int(bitPattern: range.lowerBound)
-        let upper = Int(bitPattern: range.upperBound)
-        return (lower...upper).map { line(Ordinal(UInt($0))) }
-    }
-
     public func beat(_ index: Ordinal) -> Rational? {
         let position = Int(bitPattern: index)
         if position < starts.count { return starts[position] }
         return length
-    }
-
-    public var ink: Double {
-        guard clock.isLive, let length else { return 1 }
-        return 1 - eased(Easing<Double>.depart, from: length - 0.8, over: 0.65)
     }
 
     public var words: Double {
@@ -77,31 +59,6 @@ extension Story.Stage {
     public var push: Double {
         guard clock.isLive else { return 1 }
         return eased(Easing<Double>.glide, from: 0, over: length ?? 10)
-    }
-
-    public var shift: Double {
-        guard clock.isLive else { return 0 }
-        let arriving = 1 - eased(Easing<Double>.settle, from: 0, over: 1.1)
-        let leaving = length.map { eased(Easing<Double>.depart, from: $0 - 1, over: 1) } ?? 0
-        return Self.travel * (arriving - leaving)
-    }
-
-    public func placed(width: Double) -> Picture.Transform? {
-        guard isLive else { return nil }
-        let half = width / 2
-        return Picture.Transform(placing: .init([half, 40]), at: .init([half + shift, 40]), scale: Self.room)
-    }
-
-    public func shifted(by offset: Rational) -> Self {
-        let next: Clock =
-            switch clock {
-            case .still:
-                .still
-
-            case .at(let instant):
-                .at(instant + offset)
-            }
-        return Self(clock: next, length: length, lines: lines, starts: starts, entry: entry, exit: exit)
     }
 }
 

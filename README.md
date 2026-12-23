@@ -123,8 +123,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Story_Watercolor
 
 - `Story.Painting` (enum)
-- `Story.Painting.Gathered` (struct)
-- `Story.Painting.Gathered.Turn` (typealias)
 - `Story.Painting.Layer` (struct)
 - `Story.Painting.Place` (protocol)
 - `Story.Painting.Scene` (struct)

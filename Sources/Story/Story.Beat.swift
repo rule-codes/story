@@ -14,7 +14,6 @@ extension Story {
         public var ending: Ending
         public var anchor: Story.Anchor?
         public var way: Story.Transition.Way?
-        public var subtitled: Bool = true
 
         public init(
             _ words: Swift.String,

@@ -13,8 +13,6 @@ extension Story {
 }
 
 extension Story.Voice {
-    public static var silent: Self { Self([:]) }
-
     public init(_ script: [(key: Key, lines: [[Swift.String]])], heard transcript: Transcript) {
         let text = script.map { $0.lines.map { $0.joined(separator: " ") }.joined(separator: "\n") }.joined(separator: "\n\n")
         let alignment = Transcript.Alignment(Transcript.Script(text), to: transcript)
@@ -46,7 +44,7 @@ extension Story.Voice {
                 let next = successor[span.lowerBound]
                 let heard = Swift.max(span.upperBound, reach[span.lowerBound] ?? span.upperBound)
                 let end = next.map { Swift.max(span.upperBound, Swift.min(heard, $0)) } ?? heard
-                spans[paragraph, default: [:]][line] = span.lowerBound..<end
+                spans[paragraph]?[line] = span.lowerBound..<end
             }
         }
         var lines: [Key: [Range<Rational>?]] = [:]

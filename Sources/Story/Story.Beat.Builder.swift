@@ -95,12 +95,6 @@ extension Story.Beat {
         return beat
     }
 
-    public func unsubtitled() -> Self {
-        var beat = self
-        beat.subtitled = false
-        return beat
-    }
-
     public func named(_ name: Swift.String) -> Self {
         var beat = self
         beat.name = name

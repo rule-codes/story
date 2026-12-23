@@ -41,23 +41,13 @@ extension Story.Transition.Wash {
     static let margin = 70.0
 
     public static func front(_ progress: Double, on format: Motion.Format) -> Picture.Reveal {
-        let (radius, size) = reach(progress, on: format)
-        return pool(Picture.Plane.Point<2>([format.size.width.underlying / 2, -radius]), radius: radius, size: size)
-    }
-
-    private static func reach(_ progress: Double, on format: Motion.Format) -> (radius: Double, size: Double) {
         let (width, height) = (format.size.width.underlying, format.size.height.underlying)
         let radius = 2.4 * Swift.max(width, height)
         let top = (radius - margin) / strays.most
         let corner = ((radius + height) * (radius + height) + width * width / 4).squareRoot()
         let foot = (corner + margin) / strays.least
         let size = (top + (foot - top) * Swift.min(Swift.max(progress, 0), 1)) / radius
-        return (radius, size)
-    }
-
-    public static func edge(_ progress: Double, on format: Motion.Format) -> Double {
-        let (radius, size) = reach(progress, on: format)
-        return radius * size - radius
+        return pool(Picture.Plane.Point<2>([width / 2, -radius]), radius: radius, size: size)
     }
 }
 
@@ -72,12 +62,16 @@ extension Story.Transition.Wash {
         leaving: [Picture.Element] = []
     ) -> Picture {
         let front = front(progress, on: format)
-        return Picture(
-            [.layer(Picture.Layer(last))] + leaving + [
-                .layer(Picture.Layer(Picture(next.elements + [front.mask()]))),
-                .layer(Picture.Layer(Picture(next.elements + [front.front([1], width: 46, softness: 12)]), opacity: Float(0.4 * wetness(progress)), blend: .multiply)),
-            ] + words
+        var elements: [Picture.Element] = []
+        elements.reserveCapacity(leaving.count + words.count + 3)
+        elements.append(.layer(Picture.Layer(last)))
+        elements.append(contentsOf: leaving)
+        elements.append(.layer(Picture.Layer(Picture(next.elements + [front.mask()]))))
+        elements.append(
+            .layer(Picture.Layer(Picture(next.elements + [front.front([1], width: 46, softness: 12)]), opacity: Float(0.4 * wetness(progress)), blend: .multiply))
         )
+        elements.append(contentsOf: words)
+        return Picture(elements)
     }
 
     public static func left(_ progress: Double) -> Double {

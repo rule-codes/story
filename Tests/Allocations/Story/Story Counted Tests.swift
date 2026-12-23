@@ -68,7 +68,6 @@
         @Test
         func `Story stage and timing arithmetic on Rational`() {
             let one: Rational = 1
-            let first: Ordinal = 1
             let stage = Story.Stage.still
             let length: Rational? = one
             let script: [(key: Int, lines: [[String]])] = [(key: 1, lines: [["a", "b"]])]
@@ -78,8 +77,6 @@
             Self.record("Story.Stage.init(clock:length:lines:starts:entry:exit:)", expected: 3) {
                 Benchmark.consume(Story.Stage(clock: .still, length: length))
             }
-            Self.record("Story.Stage.line(_:)", expected: 1) { Benchmark.consume(stage.line(first)) }
-            Self.record("Story.Stage.lines(_:)", expected: 2) { Benchmark.consume(stage.lines(first...first)) }
             Self.record("Story.Stage.spoken", expected: 1) { Benchmark.consume(stage.spoken) }
             Self.record("Story.Stage.walk(from:over:between:and:pace:)", expected: 23) {
                 Benchmark.consume(stage.walk(from: one, over: one, between: 1.5, and: 1.5))

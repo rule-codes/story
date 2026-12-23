@@ -41,7 +41,10 @@ extension Story.Camera.Rig {
 extension Story.Camera {
 
     public init(_ rig: Rig, push: Double, shots: [Shot], at time: Rational) {
-        let framed = Self.framing(shots, at: time, fallback: rig.centre)
+        self.init(rig, push: push, framed: Self.framing(shots, at: time, fallback: rig.centre))
+    }
+
+    fileprivate init(_ rig: Rig, push: Double, framed: (zoom: Double, subject: Picture.Plane.Point<2>)) {
         self.init(
             push: push,
             zoom: framed.zoom,
@@ -74,6 +77,16 @@ extension Story.Moment {
         _ rig: Story.Camera.Rig,
         on subject: ((Story.Framing.Cue) -> Picture.Plane.Point<2>)? = nil
     ) -> Story.Camera {
-        Story.Camera(rig, push: stage.push, shots: shots { subject?($0) ?? rig.centre }, at: stage.clock.instant ?? .zero)
+        let time = stage.clock.instant ?? .zero
+        var framed: (zoom: Double, subject: Picture.Plane.Point<2>)?
+        eachShot(
+            { subject?($0) ?? rig.centre },
+            opening: nil,
+            span: Story.Camera.Shot.span,
+            each: { shot in
+                framed = framed.map { Story.Camera.gliding($0, to: shot, at: time) } ?? (shot.zoom, shot.subject)
+            }
+        )
+        return Story.Camera(rig, push: stage.push, framed: framed ?? (1, rig.centre))
     }
 }

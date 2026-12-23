@@ -96,7 +96,9 @@
     extension Story.Stage {
 
         public func reserve(from start: Rational, _ transition: Story.Transition = .page) -> Double {
-            0.9 * eased(Easing<Double>.settle, from: start - Self.lead + 0.25, over: 0.6) * ink(transition)
+            0.9 * eased(Self.settle, from: start - Self.lead + Story.Spans.reserve.delay, over: Story.Spans.reserve.span) * ink(transition)
         }
+
+        private static let settle = Easing<Double>.settle
     }
 #endif
