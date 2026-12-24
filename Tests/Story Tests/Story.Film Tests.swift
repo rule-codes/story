@@ -55,10 +55,10 @@ struct `Story.Film Tests` {
         }
     }
 
-    static let face = ISO.`14496-22`.FontFile(
+    static let face = ISO.`14496`.`22`.FontFile(
         sketches: [
-            ISO.`14496-22`.Sketch(advance: 500, contours: [[(40, 0), (460, 0), (460, 700), (40, 700)]]),
-            ISO.`14496-22`.Sketch(advance: 250),
+            ISO.`14496`.`22`.Sketch(advance: 500, contours: [[(40, 0), (460, 0), (460, 700), (40, 700)]]),
+            ISO.`14496`.`22`.Sketch(advance: 250),
         ],
         mapping: Swift.Dictionary(uniqueKeysWithValues: (0x20...0x7A).map { (UInt32($0), $0 == 0x20 ? UInt16(1) : UInt16(0)) })
     )

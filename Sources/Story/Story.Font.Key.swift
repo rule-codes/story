@@ -7,5 +7,5 @@ extension Story.Font {
 }
 
 extension Story.Font.Key: Dependency::Dependency<Never>.Key {
-    public static var liveValue: ISO.`14496-22`.FontFile? { nil }
+    public static var liveValue: ISO.`14496`.`22`.FontFile? { nil }
 }

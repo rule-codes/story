@@ -111,7 +111,7 @@ extension Story.Schedule where Scene == Story.Scene {
     public func cut(
         _ format: Motion.Format,
         over ground: Picture.Color,
-        face: ISO.`14496-22`.FontFile,
+        face: ISO.`14496`.`22`.FontFile,
         subtitles style: Titling.Subtitle.Style,
         at place: Picture.Plane.Point<2>
     ) -> Film::Film.Cut<Swift.String> {
