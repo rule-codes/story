@@ -53,6 +53,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-5646", branch: "main"),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/timeline", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -79,6 +80,7 @@ let package = Package(
                 .product(name: "Titling", package: "titling"),
                 .product(name: "Transcript", package: "transcript"),
                 .product(name: "Vector", package: "vector"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(

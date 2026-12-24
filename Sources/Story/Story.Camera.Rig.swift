@@ -1,29 +1,17 @@
 public import Picture
+import Product_Macro
 public import Rational
 public import Vector
 
 extension Story.Camera {
 
+    @Memberwise
     public struct Rig: Sendable, Hashable {
         public var centre: Picture.Plane.Point<2>
         public var focus: Picture.Plane.Point<2>
-        public var closer: Double
-        public var drift: Vector<2, Double>
-        public var centred: Bool
-
-        public init(
-            centre: Picture.Plane.Point<2>,
-            focus: Picture.Plane.Point<2>,
-            closer: Double = 0.075,
-            drift: Vector<2, Double> = Vector<2, Double>(x: -24, y: -6),
-            centred: Bool = false
-        ) {
-            self.centre = centre
-            self.focus = focus
-            self.closer = closer
-            self.drift = drift
-            self.centred = centred
-        }
+        public var closer: Double = 0.075
+        public var drift: Vector<2, Double> = Vector<2, Double>(x: -24, y: -6)
+        public var centred: Bool = false
     }
 }
 
