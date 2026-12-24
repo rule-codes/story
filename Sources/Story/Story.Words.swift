@@ -25,20 +25,33 @@ extension Story.Words {
     public static let pauses: Set<Swift.String> = ["/", "//"]
 
     public func lines(_ key: Swift.String) -> [[Swift.String]] {
-        (text[key] ?? "")
-            .split(separator: "|")
-            .map { line in
-                line.split(separator: " ")
-                    .filter { !Self.pauses.contains(Swift.String($0)) }
-                    .map { Self.token($0).word }
-                    .filter { !$0.isEmpty }
+        var lines: [[Swift.String]] = []
+        Self.pieces(
+            of: Swift.Substring(text[key] ?? ""),
+            separatedBy: { $0 == "|" },
+            each: { line in
+                var words: [Swift.String] = []
+                Self.pieces(
+                    of: line,
+                    separatedBy: { $0 == " " },
+                    each: { piece in
+                        guard !Self.pauses.contains(Swift.String(piece)) else { return }
+                        let word = Self.token(piece).word
+                        if !word.isEmpty { words.append(word) }
+                    }
+                )
+                if !words.isEmpty { lines.append(words) }
             }
-            .filter { !$0.isEmpty }
+        )
+        return lines
     }
 
     public func script(_ keys: [Swift.String]) -> [(key: Swift.String, lines: [[Swift.String]])] {
         var seen: Set<Swift.String> = []
-        return keys.filter { seen.insert($0).inserted }.map { ($0, lines($0)) }
+        var script: [(key: Swift.String, lines: [[Swift.String]])] = []
+        script.reserveCapacity(keys.count)
+        for key in keys where seen.insert(key).inserted { script.append((key, lines(key))) }
+        return script
     }
 
     public func marks() throws(Story.Read.Error) -> [Swift.String: Story.Anchor] {
@@ -47,33 +60,50 @@ extension Story.Words {
             guard marks.updateValue(anchor, forKey: name) == nil else { throw .mark(name) }
         }
         for (index, key) in order.enumerated() {
+            guard let written = text[key], written.contains("{") else { continue }
             let paragraph = Ordinal(UInt(index))
             var seen: [Swift.String: Ordinal] = [:]
             var waiting: [Swift.String] = []
-            let tokens = (text[key] ?? "")
-                .split(whereSeparator: { $0 == " " || $0 == "|" })
-                .filter { !Self.pauses.contains(Swift.String($0)) }
-            for token in tokens.map(Self.token) {
-                waiting += token.before
-                guard !token.word.isEmpty else {
-                    waiting += token.after
-                    continue
+            try Self.pieces(
+                of: Swift.Substring(written),
+                separatedBy: { $0 == " " || $0 == "|" },
+                each: { piece throws(Story.Read.Error) in
+                    guard !Self.pauses.contains(Swift.String(piece)) else { return }
+                    let token = Self.token(piece)
+                    waiting += token.before
+                    guard !token.word.isEmpty else {
+                        waiting += token.after
+                        return
+                    }
+                    let plain = Story.Anchor.plain(token.word)
+                    let occurrence = seen[plain] ?? 0
+                    seen[plain] = occurrence.successor.saturating()
+                    for name in waiting {
+                        try add(name, Story.Anchor(paragraph: paragraph, word: token.word, occurrence: occurrence, before: true))
+                    }
+                    waiting = []
+                    let end = Story.Anchor.after(token.word, in: paragraph, occurrence: occurrence)
+                    for name in token.after { try add(name, end) }
                 }
-                let plain = Story.Anchor.plain(token.word)
-                let occurrence = seen[plain] ?? 0
-                seen[plain] = occurrence.successor.saturating()
-                for name in waiting {
-                    try add(name, Story.Anchor(paragraph: paragraph, word: token.word, occurrence: occurrence, before: true))
-                }
-                waiting = []
-                let end = Story.Anchor.after(token.word, in: paragraph, occurrence: occurrence)
-                for name in token.after { try add(name, end) }
-            }
+            )
             for name in waiting {
                 try add(name, Story.Anchor.end(paragraph))
             }
         }
         return marks
+    }
+
+    static func pieces<Failure: Swift.Error>(
+        of text: Swift.Substring,
+        separatedBy isSeparator: (Swift.Character) -> Swift.Bool,
+        each body: (Swift.Substring) throws(Failure) -> Swift.Void
+    ) throws(Failure) {
+        var rest = text
+        while !rest.isEmpty {
+            let end = rest.firstIndex(where: isSeparator) ?? rest.endIndex
+            if end != rest.startIndex { try body(rest[..<end]) }
+            rest = rest[end...].dropFirst()
+        }
     }
 
     static func token(_ text: Swift.Substring) -> (before: [Swift.String], word: Swift.String, after: [Swift.String]) {

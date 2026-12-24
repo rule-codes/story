@@ -1,12 +1,14 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Film
+    import IETF_RFC_5646
     import ISO_14496_22
     import Motion
     import Picture
     import Rational
     import Story
     import Testing
+    import Transcript
 
     extension Allocations {
         @Test
@@ -39,6 +41,48 @@
             }
             Self.record("Story.Proof.sheet(_:on:over:face:ink:named:columns:)", expected: 7) {
                 Benchmark.consume(Story.Proof.sheet(proofs, over: ground, face: face, ink: ground))
+            }
+        }
+
+        // CEILING: Each result holds what these allocate: the reveal its seeds, a picture its elements and
+        // their layers, the words their order and table, a line its words.
+        @Test
+        func `Story pictures and words hold what they allocate`() {
+            let progress = 1.5
+            let centre = Picture.Plane.Point<2>([0, 0])
+            let language = IETF.RFC.`5646`.Tag.aa
+            let entries: KeyValuePairs<Swift.String, Swift.String> = ["a": "a"]
+            let words = Story.Words(language, entries)
+            Self.record("Story.Transition.Gather.pool(_:around:on:)", expected: 1) {
+                Benchmark.consume(Story.Transition.Gather.pool(progress, around: centre, on: .wide))
+            }
+            Self.record("Story.Transition.Gather.picture(of:on:at:around:on:lettering:words:)", expected: 32) {
+                Benchmark.consume(Story.Transition.Gather.picture(of: .empty, on: .empty, at: progress, around: centre, on: .wide))
+            }
+            Self.record("Story.Transition.Wash.picture(of:over:at:on:words:leaving:)", expected: 32) {
+                Benchmark.consume(Story.Transition.Wash.picture(of: .empty, over: .empty, at: progress, on: .wide))
+            }
+            Self.record("Story.Words.init(_:_:)", expected: 2) { Benchmark.consume(Story.Words(language, entries)) }
+            Self.record("Story.Words.lines(_:)", expected: 2) { Benchmark.consume(words.lines("a")) }
+        }
+
+        // CEILING: Beside the result and the lines of its one spoken key, the keys already taken are a set.
+        @Test
+        func `Story script of words takes each key once`() {
+            let words = Story.Words(IETF.RFC.`5646`.Tag.aa, ["a": "a"])
+            let keys = ["a", "b"]
+            Self.record("Story.Words.script(_:)", expected: 4) { Benchmark.consume(words.script(keys)) }
+        }
+
+        // CEILING: The alignment of the script to the transcript is swift-transcript's, and the lines are
+        // gathered by paragraph and line before they are laid out by key.
+        @Test
+        func `Story voice heard in a transcript`() {
+            let script: [(key: Int, lines: [[Swift.String]])] = [(key: 1, lines: [["a"]])]
+            let one: Rational = 1
+            let transcript = Transcript([Transcript.Word("a", over: one..<one)])
+            Self.record("Story.Voice.init(_:heard:)", expected: 1) {
+                Benchmark.consume(Story.Voice<Int>(script, heard: transcript))
             }
         }
     }

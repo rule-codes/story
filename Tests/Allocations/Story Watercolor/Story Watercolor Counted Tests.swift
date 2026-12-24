@@ -5,6 +5,7 @@
     import Story
     import Story_Watercolor
     import Testing
+    import Threefry
     import Watercolor
 
     extension Allocations {
@@ -34,6 +35,40 @@
             Self.record("Story.Painting.Scene.Builder.buildBlock(_:)", expected: 1) {
                 Benchmark.consume(Story.Painting.Scene.Builder.buildBlock(scene))
             }
+        }
+
+        // CEILING: A scene made of a painting holds it as a part, so the array of parts and the painting boxed
+        // for it are the result. A hashable painting is boxed once more for the value it is told apart by.
+        @Test
+        func `Story Watercolor scenes made of a painting hold it`() {
+            let scene = Story.Painting.Scene()
+            let layer = Story.Painting.Layer(depth: 1) { Watercolor.Group() }
+            let point = Picture.Plane.Point<2>([0, 0])
+            let glint = Watercolor.Glint(at: point, strength: 1, radius: 1, tint: .black)
+            let drop = Watercolor.Wet.Drop(point, rx: 1, ry: 1, start: 1, span: 1)
+            let wet = Watercolor.Wet([drop], seed: Threefry.Key(1, 1), clock: 1)
+            let wash = Watercolor.Wet.Wash([drop])
+            let rig = Story.Camera.Rig(centre: point, focus: point)
+            let shots = [Story.Camera.Shot(at: 1, zoom: 1, subject: point)]
+            let vignette = Watercolor.Vignette(center: point, rx: 1, ry: 1, seed: Threefry.Key(1, 1))
+            Self.record("Story.Painting.Scene.init(_: some Watercolor.Painting)", expected: 2) {
+                Benchmark.consume(Story.Painting.Scene(layer))
+            }
+            Self.record("Story.Painting.Scene.init(_: Painting)", expected: 3) { Benchmark.consume(Story.Painting.Scene(glint)) }
+            Self.record("Story.Painting.Scene.Builder.buildExpression(_: some Watercolor.Painting)", expected: 2) {
+                Benchmark.consume(Story.Painting.Scene.Builder.buildExpression(layer))
+            }
+            Self.record("Story.Painting.Scene.Builder.buildExpression(_: Painting)", expected: 3) {
+                Benchmark.consume(Story.Painting.Scene.Builder.buildExpression(glint))
+            }
+            Self.record("Story.Painting.Scene.wet(_: Watercolor.Wet)", expected: 2) { Benchmark.consume(scene.wet(wet)) }
+            Self.record("Story.Painting.Scene.wet(_: Watercolor.Wet.Wash)", expected: 2) { Benchmark.consume(scene.wet(wash)) }
+            Self.record("Watercolor.Painting.camera(_:)", expected: 2) { Benchmark.consume(layer.camera(rig)) }
+            Self.record("Watercolor.Painting.camera(_:subject:)", expected: 2) {
+                Benchmark.consume(layer.camera(rig) { _ in Picture.Plane.Point<2>([0, 0]) })
+            }
+            Self.record("Watercolor.Painting.shots(_:)", expected: 2) { Benchmark.consume(layer.shots(shots)) }
+            Self.record("Watercolor.Painting.vignette(_:)", expected: 2) { Benchmark.consume(layer.vignette(vignette)) }
         }
     }
 #endif

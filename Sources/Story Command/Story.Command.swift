@@ -118,10 +118,13 @@
             let alone = Transcript.Alignment(script, to: clear)
             let lost = alone.lost(in: Transcript.Alignment(script, to: mixed))
             let heard = alone.words.count { $0.heard != nil }
-            return ["lost\t\(lost.count) of the \(heard) words heard in the voice alone, of \(script.words.count) in the script"]
-                + lost.map { word in
-                    "lost\t\(Film::Film.Command.decimals(word.heard?.span.lowerBound.approximation ?? 0, 2)) s\t\(word.script.text)"
-                }
+            var lines: [Swift.String] = []
+            lines.reserveCapacity(lost.count + 1)
+            lines.append("lost\t\(lost.count) of the \(heard) words heard in the voice alone, of \(script.words.count) in the script")
+            for word in lost {
+                lines.append("lost\t\(Film::Film.Command.decimals(word.heard?.span.lowerBound.approximation ?? 0, 2)) s\t\(word.script.text)")
+            }
+            return lines
         }
     }
 #endif

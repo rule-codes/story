@@ -14,43 +14,68 @@ extension Story {
 
 extension Story.Voice {
     public init(_ script: [(key: Key, lines: [[Swift.String]])], heard transcript: Transcript) {
-        let text = script.map { $0.lines.map { $0.joined(separator: " ") }.joined(separator: "\n") }.joined(separator: "\n\n")
+        var text = ""
+        for (paragraph, entry) in script.enumerated() {
+            if paragraph > 0 { text += "\n\n" }
+            for (line, words) in entry.lines.enumerated() {
+                if line > 0 { text += "\n" }
+                for (index, word) in words.enumerated() {
+                    if index > 0 { text += " " }
+                    text += word
+                }
+            }
+        }
         let alignment = Transcript.Alignment(Transcript.Script(text), to: transcript)
         var spans: [Int: [Int: Range<Rational>]] = [:]
+        var count = 0
         for word in alignment.words {
             guard let heard = word.heard else { continue }
             let paragraph = Int(bitPattern: word.script.paragraph)
             let line = Int(bitPattern: word.script.line)
             let span = heard.span
             let held = spans[paragraph]?[line]
+            if held == nil { count += 1 }
             spans[paragraph, default: [:]][line] =
                 held.map { Swift.min($0.lowerBound, span.lowerBound)..<Swift.max($0.upperBound, span.upperBound) } ?? span
         }
-        let starts = spans.values.flatMap { $0.values.map(\.lowerBound) }.sorted()
-        var distinct: [Rational] = []
-        for start in starts where distinct.last != start { distinct.append(start) }
-        var successor: [Rational: Rational] = [:]
-        for index in distinct.indices.dropLast() { successor[distinct[index]] = distinct[index + 1] }
-        var reach: [Rational: Rational] = [:]
-        var current = -1
-        for word in transcript.words.map(\.span).sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            while current + 1 < distinct.count, distinct[current + 1] <= word.lowerBound { current += 1 }
-            guard current >= 0 else { continue }
-            let key = distinct[current]
-            reach[key] = Swift.max(reach[key] ?? word.upperBound, word.upperBound)
+        var starts: [(start: Rational, reach: Rational?)] = []
+        starts.reserveCapacity(count)
+        for held in spans.values {
+            for span in held.values { starts.append((span.lowerBound, nil)) }
+        }
+        starts.sort { $0.start < $1.start }
+        var distinct = 0
+        for index in starts.indices where distinct == 0 || starts[distinct - 1].start != starts[index].start {
+            starts[distinct] = starts[index]
+            distinct += 1
+        }
+        starts.removeLast(starts.count - distinct)
+        func following(_ time: Rational) -> Int {
+            var (low, high) = (0, starts.count)
+            while low < high {
+                let middle = (low + high) / 2
+                if starts[middle].start <= time { low = middle + 1 } else { high = middle }
+            }
+            return low
+        }
+        for word in transcript.words {
+            let index = following(word.span.lowerBound) - 1
+            guard index >= 0 else { continue }
+            starts[index].reach = Swift.max(starts[index].reach ?? word.span.upperBound, word.span.upperBound)
         }
         for (paragraph, held) in spans {
             for (line, span) in held {
-                let next = successor[span.lowerBound]
-                let heard = Swift.max(span.upperBound, reach[span.lowerBound] ?? span.upperBound)
-                let end = next.map { Swift.max(span.upperBound, Swift.min(heard, $0)) } ?? heard
+                let index = following(span.lowerBound)
+                let heard = Swift.max(span.upperBound, starts[index - 1].reach ?? span.upperBound)
+                let end = index < starts.count ? Swift.max(span.upperBound, Swift.min(heard, starts[index].start)) : heard
                 spans[paragraph]?[line] = span.lowerBound..<end
             }
         }
         var lines: [Key: [Range<Rational>?]] = [:]
-        let spoken = script.filter { !$0.lines.allSatisfy(\.isEmpty) }
-        for (paragraph, entry) in spoken.enumerated() {
+        var paragraph = 0
+        for entry in script where !entry.lines.allSatisfy(\.isEmpty) {
             lines[entry.key] = entry.lines.indices.map { spans[paragraph]?[$0] }
+            paragraph += 1
         }
         self.init(lines)
     }
