@@ -47,7 +47,7 @@ extension Story.Words {
     }
 
     public func script(_ keys: [Swift.String]) -> [(key: Swift.String, lines: [[Swift.String]])] {
-        var seen: Set<Swift.String> = []
+        var seen = Set<Swift.String>(minimumCapacity: keys.count)
         var script: [(key: Swift.String, lines: [[Swift.String]])] = []
         script.reserveCapacity(keys.count)
         for key in keys where seen.insert(key).inserted { script.append((key, lines(key))) }

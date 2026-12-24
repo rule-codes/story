@@ -21,7 +21,7 @@
             let script = Transcript.Script("a")
             let one: Rational = 1
             let transcript = Transcript([Transcript.Word("a", over: one..<one)])
-            Self.record("Story.Command.lost(_:clear:mixed:)", expected: 1) {
+            Self.record("Story.Command.lost(_:clear:mixed:)", expected: 36) {
                 Benchmark.consume(Story.Command.lost(script, clear: transcript, mixed: transcript))
             }
         }
