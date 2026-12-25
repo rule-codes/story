@@ -77,6 +77,17 @@ extension Story.Schedule where Scene == Story.Scene {
         return beat.way ?? beat.scene.way
     }
 
+    func points(_ index: Ordinal, over points: Story.Transition.Gather.Points) -> Story.Transition.Gather.Points {
+        let layers = beats.layers
+        let range = passage(of: index)
+        let first = Int(bitPattern: range.lowerBound)
+        let last = Int(bitPattern: range.upperBound)
+        var points = points
+        if first > 0, let coming = layers[first - 1].content.beat.scene.leaving { points.coming = coming }
+        if let leaving = layers[last].content.beat.scene.leaving { points.leaving = leaving }
+        return points
+    }
+
     func before(_ index: Ordinal, at rate: Rate) -> (scene: Story.Scene, moment: Story.Moment)? {
         let position = Int(bitPattern: index)
         guard position > 0, !beats.layers[position].content.beat.continues, way(after: position - 1) == .washes else { return nil }
@@ -135,21 +146,24 @@ extension Story.Schedule where Scene == Story.Scene {
                         let lines = self.subtitled(index, subtitle, at: age)
                         let over = Picture(subtitle, at: lines).elements
                         let moment = self.moment(index, at: age)
+                        @Dependency(\.gather) var gather
+                        let given = gather
                         let picture = withDependencies {
                             $0.font = face
+                            $0.gather = self.points(index, over: given)
                         } operation: {
                             Result { () throws(Typesetting.Error) -> Picture in
                                 guard let before, let progress = Story.Transition.Wash.progress(at: age) else {
                                     return try scene.picture(moment, format, over, kept)
                                 }
-                                let next = try withDependencies {
-                                    $0.gather.coming = before.scene.leaving
-                                } operation: {
-                                    Result { () throws(Typesetting.Error) -> Picture in try scene.picture(moment, format, [], kept) }
-                                }.get()
+                                let next = try scene.picture(moment, format, [], kept)
                                 let last = kept.value { Story.Transition.Wash.Last() }
                                 let under = try last.picture(before: index) { kept throws(Typesetting.Error) in
-                                    try before.scene.picture(before.moment, format, [], kept)
+                                    try withDependencies {
+                                        $0.gather = self.points(Ordinal(UInt(position - 1)), over: given)
+                                    } operation: {
+                                        Result { () throws(Typesetting.Error) -> Picture in try before.scene.picture(before.moment, format, [], kept) }
+                                    }.get()
                                 }
                                 var coming = lines
                                 coming.band = Swift.max(Story.Transition.Wash.settled(progress), Swift.min(1, lines.words.max() ?? 0))

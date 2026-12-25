@@ -1,11 +1,16 @@
 #if Watercolor
     import Dependency
+    import Film
     import ISO_14496_22_Test_Support
     import Motion
+    import Motion_Reel
+    import Ordinal
     import Picture
+    import Rate
     import Rational
     import Story
     import Story_Watercolor
+    import Tempo
     import Testing
     import Threefry
     import Watercolor
@@ -152,6 +157,72 @@
                 try Self.picture(Yard(), stage: early, transition: gathering)
             }
             #expect(pointed != pooled)
+        }
+
+        struct Pond: Story.Painting.Place {
+            enum Turn: Hashable, Sendable {}
+
+            var leaving: Story.Transition.Gather.Share?
+
+            var body: Story.Painting.Scene { Dot(x: 500) }
+        }
+
+        static let west = Picture.Plane.Point<2>([480, 324])
+        static let east = Picture.Plane.Point<2>([1440, 756])
+        static let middle = Picture.Plane.Point<2>([960, 540])
+
+        static let ponds = Story.Schedule<Story.Scene, Int>(
+            Story.Screenplay<Story.Scene, Int>(tempo: Tempo.minute(60)) {
+                Story.Act("ponds") {
+                    Story.Beat("west", in: Pond(leaving: .init(0.25, 0.3))).theme(1)
+                    Story.Beat("none", in: Pond()).theme(1)
+                    Story.Beat("held", in: Pond(leaving: .init(0.25, 0.3))).theme(1)
+                    Story.Beat("east", in: Pond(leaving: .init(0.75, 0.7))).continued().theme(1)
+                    Story.Beat("last", in: Pond()).theme(1)
+                }
+            },
+            starts: [0, 4, 8, 12, 16],
+            lines: [],
+            end: 20
+        )
+
+        static func stands(_ point: Picture.Plane.Point<2>, in beat: Ordinal, at age: Rational) throws -> Bool {
+            let transition = Story.Transition.page.gathering()
+            let cut = ponds.cut(.wide, over: .white, face: `Story.Film Tests`.face, subtitles: `Story.Film Tests`.style, at: middle)
+            let rate = cut.format.rate
+            let frame = rate.index(at: age)
+            let shown = try #require((rate.index(at: ponds[beat].lifetime.lowerBound) + frame).exactly(UInt.self))
+            let picture = try withDependencies {
+                $0.transition = transition
+            } operation: {
+                try cut.reel.picture(at: Ordinal(shown))
+            }
+            let stage = ponds.moment(beat, at: rate.start(of: frame)).stage
+            let covered = try #require(stage.gathered(transition)).covered
+            let mask = Story.Transition.Gather.pool(covered, around: point, on: .wide).mask()
+            return picture.elements.contains { element in
+                guard case .layer(let layer) = element else { return false }
+                return layer.content.elements.last == mask
+            }
+        }
+
+        @Test
+        func `a scene after a drained one opens from the point that one left at`() throws {
+            #expect(try Self.stands(Self.west, in: 1, at: 0.25))
+            #expect(try Self.stands(Self.east, in: 4, at: 0.25))
+        }
+
+        @Test
+        func `a scene closes at the point it leaves at, and a passage at that of its last scene`() throws {
+            #expect(try Self.stands(Self.west, in: 0, at: 3.75))
+            #expect(try Self.stands(Self.east, in: 3, at: 3.75))
+        }
+
+        @Test
+        func `a scene with no point given opens and closes about its vignette's centre`() throws {
+            #expect(try Self.stands(Self.middle, in: 0, at: 0.25))
+            #expect(try Self.stands(Self.middle, in: 1, at: 3.75))
+            #expect(try Self.stands(Self.middle, in: 2, at: 0.25))
         }
 
         @Test
