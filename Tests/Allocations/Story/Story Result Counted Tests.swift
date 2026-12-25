@@ -81,7 +81,7 @@
             let script: [(key: Int, lines: [[Swift.String]])] = [(key: 1, lines: [["a"]])]
             let one: Rational = 1
             let transcript = Transcript([Transcript.Word("a", over: one..<one)])
-            Self.record("Story.Voice.init(_:heard:)", expected: 29) {
+            Self.record("Story.Voice.init(_:heard:)", expected: 20) {
                 Benchmark.consume(Story.Voice<Int>(script, heard: transcript))
             }
         }
