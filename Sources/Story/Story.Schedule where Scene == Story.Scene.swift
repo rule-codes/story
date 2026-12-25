@@ -51,17 +51,25 @@ extension Story.Schedule where Scene == Story.Scene {
         let origin = layers[first].lifetime.lowerBound
         var turns: [Story.Moment.Turn] = []
         var framings: [Story.Framing.Cue] = []
+        let shown = Int(bitPattern: index)
+        var cut = false
         for beat in first...last {
             let timed = layers[beat]
             if let opening = timed.content.beat.scene.opening {
-                framings.append(Story.Framing.Cue(at: beat == first ? 0 : timed.lifetime.lowerBound - origin, framing: opening))
+                if beat == first {
+                    framings.append(Story.Framing.Cue(at: 0, framing: opening))
+                } else if beat <= shown {
+                    framings = [Story.Framing.Cue(at: timed.lifetime.lowerBound - origin, framing: opening)]
+                } else {
+                    cut = true
+                }
             }
             for (line, heard) in zip(timed.content.beat.scene.lines, timed.content.lines.layers) {
                 let at = heard.lifetime.lowerBound - origin
                 if let turn = line.turn {
                     turns.append(Story.Moment.Turn(turn, at: at))
                 }
-                if let framing = line.framing {
+                if !cut, let framing = line.framing {
                     framings.append(Story.Framing.Cue(at: line.at == nil ? at - Story.Moment.anticipation : at, framing: framing, span: line.span))
                 }
             }

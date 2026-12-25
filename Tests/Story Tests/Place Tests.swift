@@ -146,6 +146,32 @@ struct `Place Tests` {
     }
 
     @Test
+    func `a continued beat that opens on a framing of its own cuts to it, and the beat before never glides toward it`() {
+        let script = Story.Screenplay<Story.Scene, Theme>(tempo: Tempo.minute(72)) {
+            Story.Act("in") {
+                Story.Beat("one", in: Room(), opening: .wide) {
+                    Story.Line(.enters, .near)
+                }
+                Story.Beat("two", in: Room(), opening: .detail) {
+                    Story.Line(.leaves, .close)
+                }
+                .continued()
+            }
+            Story.Act("out") {
+                Story.Beat("three", in: Road(), opening: .wide)
+            }
+        }
+        let schedule = Story.Schedule(script, words: Self.words, voice: Self.voice)
+        let before = schedule.moment(0, at: .zero)
+        #expect(before.framings.map(\.framing) == [.wide, .near])
+        #expect(before.at(Room.Turn.leaves) != nil)
+        let after = schedule.moment(1, at: .zero)
+        #expect(after.framings.map(\.framing) == [.detail, .close])
+        #expect(after.at(Room.Turn.enters) != nil)
+        #expect(after.shots { _ in Picture.Plane.Point<2>([1, 2]) }.first == Story.Camera.Shot(at: 0, zoom: 2.2, subject: Picture.Plane.Point<2>([1, 2])))
+    }
+
+    @Test
     func `a place made once outside any frame reads each frame's own inputs`() throws {
         let room = Room()
         let early = Story.Moment(stage: Story.Stage(clock: .at(1), length: 10), turns: [.init(Room.Turn.enters, at: 3)])
