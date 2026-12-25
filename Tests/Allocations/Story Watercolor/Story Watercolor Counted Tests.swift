@@ -1,6 +1,7 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Picture
+    import Rate
     import Rational
     import Story
     import Story_Watercolor
@@ -69,6 +70,20 @@
             }
             Self.record("Watercolor.Painting.shots(_:)", expected: 2) { Benchmark.consume(layer.shots(shots)) }
             Self.record("Watercolor.Painting.vignette(_:)", expected: 2) { Benchmark.consume(layer.vignette(vignette)) }
+        }
+
+        // CEILING: The one allocation is the array of timed drops the wet holds.
+        @Test
+        func `Story stage times its drops into one array`() throws {
+            let one: Rational = 1
+            let rate = try Rate(one)
+            let stage = Story.Stage.still
+            let point = Picture.Plane.Point<2>([0, 0])
+            let drops = [Watercolor.Wet.Drop(point, rx: 1, ry: 1, start: one, span: one)]
+            let seed = Threefry.Key(1, 1)
+            Self.record("Story.Stage.wet(_:seed:frameRate:sink:_:washes:)", expected: 1) {
+                Benchmark.consume(stage.wet(drops, seed: seed, frameRate: rate))
+            }
         }
     }
 #endif

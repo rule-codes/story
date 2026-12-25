@@ -6,6 +6,7 @@
     import Sound
 
     extension Story.Read {
+        private static let ramp: Rational = 0.01
 
         public func spoken(_ take: Signal<Float>, length: Rational) throws(Signal<Float>.Error) -> Signal<Float> {
             let cues: [Sound.Cue<Int>] = laid.map { paragraph in
@@ -15,8 +16,8 @@
                     at: paragraph.at,
                     from: from,
                     length: (paragraph.until ?? take.duration) - from,
-                    rise: 0.01,
-                    fall: 0.01,
+                    rise: Self.ramp,
+                    fall: Self.ramp,
                     gain: .unity
                 )
             }

@@ -7,6 +7,9 @@
 
     extension Story.Stage {
 
+        private static let shortest: Rational = 0.3
+        private static let stagger: Rational = 0.03
+
         public var held: Bool { clock.isLive && entry == .holds }
 
         public var washed: Bool { clock.isLive && entry == .washes }
@@ -35,7 +38,7 @@
             let timedDrops = drops.enumerated().map { index, drop in
                 var drop = drop
                 if let start = drop.start {
-                    let dry = Swift.max(start - Self.lead + drop.span, 0.3)
+                    let dry = Swift.max(start - Self.lead + drop.span, Self.shortest)
                     let begun = Swift.max(start - Self.lead, -Story.Transition.fallen)
                     drop.span = dry - begun
                     drop.start = down(begun, washes: washes, transition) ? -drop.span : begun
@@ -43,7 +46,7 @@
                 drop.drain = draining
                 if sinks(washes: washes), !transition.gathers, let leaving = sink(transition), let length {
                     let gone = length + Story.Transition.gone
-                    let sinking = Swift.min(leaving + delay + 0.03 * Rational(index), gone - 2 * frameRate.period)
+                    let sinking = Swift.min(leaving + delay + Self.stagger * Rational(index), gone - 2 * frameRate.period)
                     drop.sink = sinking
                     drop.drain = gone - sinking
                 } else {

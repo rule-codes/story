@@ -25,7 +25,8 @@ extension Story {
 extension Story.Screenplay {
 
     public var beats: [Story.Beat<Scene, Theme>] {
-        acts.flatMap(\.beats)
+        guard acts.count != 1 else { return acts[0].beats }
+        return acts.flatMap { $0.beats }
     }
 
     public func beats(ofAct name: Swift.String) -> Range<Int>? {
