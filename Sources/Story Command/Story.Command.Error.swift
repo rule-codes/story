@@ -1,4 +1,5 @@
 #if Command
+    import Cache
     public import File_System
     public import Story
     public import Path
@@ -28,6 +29,13 @@
     extension Story.Command.Error {
         static func sounding(_ error: any Swift.Error) -> Self {
             (error as? Self) ?? .sound(error)
+        }
+
+        static func played<Played>(_ error: Cache<Story.Command.Caching, Played>.Error) -> Self {
+            switch error {
+            case .computeFailed(let reason): .sound(reason)
+            case .cancelled: .sound(CancellationError())
+            }
         }
 
         var reason: any Swift.Error {

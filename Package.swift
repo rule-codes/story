@@ -26,6 +26,7 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/cache", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/easing", branch: "main"),
@@ -117,6 +118,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Story"),
                 .target(name: "Story Sound"),
+                .product(name: "Cache", package: "cache"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "ISO 14496-22", package: "iso-14496-22"),
                 .product(name: "Film", package: "film"),
