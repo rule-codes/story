@@ -39,6 +39,27 @@ struct `Story.Camera Tests` {
     }
 
     @Test
+    func `a moment's camera glides from its first shot to its second`() {
+        let near = Picture.Plane.Point<2>([100, 200])
+        let far = Picture.Plane.Point<2>([500, 800])
+        func camera(at time: Rational) -> Story.Camera {
+            Story.Moment(
+                stage: Story.Stage(clock: .at(time), length: 10),
+                framings: [
+                    Story.Framing.Cue(at: 0, framing: .on(near, zoom: 1)),
+                    Story.Framing.Cue(at: 2, framing: .on(far, zoom: 3), span: 2),
+                ]
+            )
+            .camera(Self.rig)
+        }
+        #expect(camera(at: 2).zoom == 1 && camera(at: 2).subject == near)
+        let half = camera(at: 3)
+        #expect(abs(half.zoom - 2) < 1e-6)
+        #expect(abs(half.subject[0] - 300) < 1e-3 && abs(half.subject[1] - 500) < 1e-3)
+        #expect(camera(at: 4).zoom == 3 && camera(at: 4).subject == far)
+    }
+
+    @Test
     func `a moment's shots begin with the opening given`() {
         let opening = Story.Camera.Shot(at: 0, zoom: 3, subject: Self.rig.centre)
         let moment = Story.Moment(stage: .still, framings: [Story.Framing.Cue(at: 2, framing: .close)])
