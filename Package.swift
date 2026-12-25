@@ -177,6 +177,7 @@ let package = Package(
                 .product(name: "IETF RFC 5646", package: "ietf-rfc-5646"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "Sound", package: "sound"),
+                .product(name: "Sound File", package: "sound"),
                 .product(name: "Tempo", package: "tempo"),
                 .product(name: "Threefry", package: "threefry"),
                 .product(name: "Titling", package: "titling"),

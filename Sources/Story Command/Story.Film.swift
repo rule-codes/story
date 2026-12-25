@@ -45,42 +45,44 @@
                 try Story.Command.path(Swift.String(text))
             }
             let read = try heard.flatMap { heard throws(Story.Command.Error) in try recorded(heard, words: words) }
-            @Sendable func told() throws(Story.Command.Error) -> Story.Command.Told<Theme> {
-                guard let voice else { throw .setting("voice") }
+            @Sendable func take(_ voice: Path) throws(Story.Command.Error) -> Signal<Float> {
                 #if canImport(AVFoundation)
-                    let take: Signal<Float>
                     do {
-                        take = try Signal<Float>(decoding: voice, rate: try Rate(48000))
+                        return try Signal<Float>(decoding: voice, rate: try Rate(48000))
                     } catch {
                         throw .sound(error)
                     }
-                    return Story.Command.Told(schedule: schedule, read: read, voice: take, tracks: tracks)
                 #else
                     throw .decoding(voice)
                 #endif
             }
-            film.sound = { _ throws(Film::Film.Failure) in
+            @Sendable func told(_ caching: Story.Command.Caching) throws(Story.Command.Error) -> Story.Command.Told<Theme> {
+                guard let voice else { throw .setting("voice") }
+                return Story.Command.Told(schedule: schedule, read: read, voice: try take(voice), tracks: tracks, caching: caching)
+            }
+            film.sound = { cached throws(Film::Film.Failure) in
                 do throws(Story.Command.Error) {
-                    return try sound.mix(try told())
+                    return try sound.mix(try told(Story.Command.Caching(cached: cached)))
                 } catch {
                     throw Film::Film.Failure(error.reason)
                 }
             }
-            film.ducked = { _ throws(Film::Film.Failure) in
+            film.ducked = { cached throws(Film::Film.Failure) in
                 do throws(Story.Command.Error) {
-                    return try sound.ducked(try told())
+                    return try sound.ducked(try told(Story.Command.Caching(cached: cached)))
                 } catch {
                     throw Film::Film.Failure(error.reason)
                 }
             }
             let script = Transcript.Script(words.script(keys).map { $0.lines.map { $0.joined(separator: " ") }.joined(separator: "\n") }.joined(separator: "\n\n"))
             let language = words.language
+            let caching = Story.Command.Caching(cached: !request.uncached)
             film.measures = { mix async throws(Film::Film.Failure) in
                 let apart: (voice: Signal<Float>, under: Signal<Float>)
                 let effects: (voice: Signal<Float>, effects: Signal<Float>)?
                 do throws(Story.Command.Error) {
-                    apart = try sound.apart(try told())
-                    effects = try sound.effects?(try told())
+                    apart = try sound.apart(try told(caching))
+                    effects = try sound.effects?(try told(caching))
                 } catch {
                     throw Film::Film.Failure(error.reason)
                 }
@@ -197,7 +199,7 @@
         public typealias Played = (music: Signal<Float>, effects: Signal<Float>)
 
         public func sound<Failure: Swift.Error>(
-            _ played: @escaping @Sendable (Story.Schedule<Story.Scene, Theme>, Rate) throws(Failure) -> Played
+            _ played: @escaping @Sendable (Story.Schedule<Story.Scene, Theme>, Rate, Story.Command.Caching) throws(Failure) -> Played
         ) -> Sounding {
             @Sendable func said(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> Signal<Float> {
                 do throws(Signal<Float>.Error) {
@@ -210,7 +212,7 @@
             let once = Story.Command.Once<Played>()
             @Sendable func score(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> Played {
                 do throws(Failure) {
-                    return try once.made { () throws(Failure) -> Played in try played(told.schedule, told.voice.rate) }
+                    return try once.made { () throws(Failure) -> Played in try played(told.schedule, told.voice.rate, told.caching) }
                 } catch {
                     throw .sound(error)
                 }
@@ -235,13 +237,13 @@
             )
         }
 
-        public func sound<Failure: Swift.Error>(read played: @escaping @Sendable (Story.Read, Rate) throws(Failure) -> Played) -> Sounding {
+        public func sound<Failure: Swift.Error>(read played: @escaping @Sendable (Story.Read, Rate, Story.Command.Caching) throws(Failure) -> Played) -> Sounding {
             let once = Story.Command.Once<Played>()
             @Sendable func score(_ told: Story.Command.Told<Theme>) throws(Story.Command.Error) -> (played: Played, said: Signal<Float>) {
                 guard let read = told.read else { throw .tempo }
                 let score: Played
                 do throws(Failure) {
-                    score = try once.made { () throws(Failure) -> Played in try played(read, told.voice.rate) }
+                    score = try once.made { () throws(Failure) -> Played in try played(read, told.voice.rate, told.caching) }
                 } catch {
                     throw .sound(error)
                 }

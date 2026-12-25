@@ -10,8 +10,10 @@
     import Rate
     import Rational
     import Signal
+    import Sound_File
     import Story
     import Story_Command
+    import Synchronization
     import Testing
     import Titling
     import Transcript
@@ -108,7 +110,8 @@
                 schedule: Self.schedule,
                 read: nil,
                 voice: try Self.signal(0, seconds: 1),
-                tracks: []
+                tracks: [],
+                caching: .cached
             )
             func broke(_ error: Story.Command.Error?) -> Bool {
                 switch error {
@@ -202,7 +205,7 @@
             let face = try Self.face()
             let kept = Self.temporary("sound.json")
             try Self.write(Self.heard.json, kept)
-            let sounding = film.sound({ _, rate throws(Signal<Float>.Error) in try Self.played(0, rate) })
+            let sounding = film.sound({ _, rate, _ throws(Signal<Float>.Error) in try Self.played(0, rate) })
             for settings in [
                 ["fonts=\(face.directory)", "heard=\(kept)", "voice=\(Self.temporary("take.wav"))", "tracks=\(Self.temporary("track.wav"))"],
                 ["fonts=\(face.directory)"],
@@ -225,6 +228,74 @@
             }
         }
 
+        @Test(arguments: [Story.Command.Caching.cached, .uncached])
+        func `a played score is told whether the run keeps what it plays`(_ caching: Story.Command.Caching) throws {
+            let film = `Story.Film Tests`.Tale()
+            let schedule = film.schedule(heard: nil)
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await.
+            let asked = Mutex<[Story.Command.Caching]>([])
+            let sounding = film.sound({ schedule, rate, given throws(Signal<Float>.Error) in
+                asked.withLock { $0.append(given) }
+                return try Self.played(schedule.length, rate)
+            })
+            let voice = try Self.signal(0.2, seconds: Story.seconds(schedule.length))
+            _ = try sounding.mix(Story.Command.Told(schedule: schedule, read: nil, voice: voice, tracks: [], caching: caching))
+            #expect(asked.withLock { $0 } == [caching])
+        }
+
+        @Test(arguments: [Story.Command.Caching.cached, .uncached])
+        func `a score played to the read is told whether the run keeps what it plays`(_ caching: Story.Command.Caching) throws {
+            let film = `Story.Film Tests`.Read()
+            let read = try #require(try film.recorded(Self.heard))
+            let schedule = try film.laid(Self.heard)
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await.
+            let asked = Mutex<[Story.Command.Caching]>([])
+            let sounding = film.sound(read: { read, rate, given throws(Signal<Float>.Error) in
+                asked.withLock { $0.append(given) }
+                return try Self.played(read.length, rate)
+            })
+            let voice = try Self.signal(0.2, seconds: 2)
+            _ = try sounding.mix(Story.Command.Told(schedule: schedule, read: read, voice: voice, tracks: [], caching: caching))
+            #expect(asked.withLock { $0 } == [caching])
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+        func `a command tells its sound closures whether the run keeps what it plays`(_ uncached: Bool) async throws {
+            struct Enough: Swift.Error {}
+            let film = `Story.Film Tests`.Tale()
+            let face = try Self.face()
+            let take = Self.temporary("told-\(uncached).wav")
+            try Self.signal(0.2, seconds: 1).write(to: try Path(validating: take))
+            // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await.
+            let asked = Mutex<[Story.Command.Caching]>([])
+            let sounding = film.sound({ _, _, given throws(Enough) in
+                asked.withLock { $0.append(given) }
+                throw Enough()
+            })
+            let cut = try film.command(
+                Film::Film.Command.Request(settings: ["fonts=\(face.directory)", "voice=\(take)"], uncached: uncached),
+                over: .black,
+                face: face.name,
+                subtitles: Self.style,
+                sound: sounding
+            )
+            guard let sound = cut.sound, let ducked = cut.ducked, let measures = cut.measures else {
+                Issue.record("the command gave no sound")
+                return
+            }
+            #expect(throws: Film::Film.Failure.self) { try sound(!uncached) }
+            #expect(throws: Film::Film.Failure.self) { try ducked(!uncached) }
+            let mix = try Self.signal(0, seconds: 1)
+            await #expect(throws: Film::Film.Failure.self) { try await measures(mix) }
+            #if canImport(AVFoundation)
+                let decodes = true
+            #else
+                let decodes = false
+            #endif
+            let given: Story.Command.Caching = uncached ? .uncached : .cached
+            #expect(asked.withLock { $0 } == (decodes ? [given, given, given] : []))
+        }
+
         static func played(_ length: Rational, _ rate: Rate) throws(Signal<Float>.Error) -> (music: Signal<Float>, effects: Signal<Float>) {
             let count = rate.nearest(to: length).clamped(UInt.self)
             let quiet = try Signal<Float>(rate: rate, channels: 2, count: Cardinal(count), repeating: 0)
@@ -235,8 +306,8 @@
         func `a played score is mixed, ducked and set apart under the voice, scored once`() throws {
             let film = `Story.Film Tests`.Tale()
             let schedule = film.schedule(heard: nil)
-            let sounding = film.sound({ schedule, rate throws(Signal<Float>.Error) in try Self.played(schedule.length, rate) })
-            let told = Story.Command.Told(schedule: schedule, read: nil, voice: try Self.signal(0.2, seconds: Story.seconds(schedule.length)), tracks: [])
+            let sounding = film.sound({ schedule, rate, _ throws(Signal<Float>.Error) in try Self.played(schedule.length, rate) })
+            let told = Story.Command.Told(schedule: schedule, read: nil, voice: try Self.signal(0.2, seconds: Story.seconds(schedule.length)), tracks: [], caching: .cached)
             let mix = try sounding.mix(told)
             #expect(mix.count == (try Self.played(schedule.length, told.voice.rate)).music.count)
             #expect(try sounding.ducked(told).ducked.count == mix.count)
@@ -250,14 +321,14 @@
             let heard = Self.heard
             let read = try #require(try film.recorded(heard))
             let schedule = try film.laid(heard)
-            let sounding = film.sound(read: { read, rate throws(Signal<Float>.Error) in try Self.played(read.length, rate) })
+            let sounding = film.sound(read: { read, rate, _ throws(Signal<Float>.Error) in try Self.played(read.length, rate) })
             let voice = try Self.signal(0.2, seconds: 2)
-            let told = Story.Command.Told(schedule: schedule, read: read, voice: voice, tracks: [])
+            let told = Story.Command.Told(schedule: schedule, read: read, voice: voice, tracks: [], caching: .cached)
             let mix = try sounding.mix(told)
             #expect(try sounding.ducked(told).ducked.count == mix.count)
             #expect(try sounding.apart(told).under.count == mix.count)
             #expect(try sounding.effects?(told).voice.count == mix.count)
-            let unread = Story.Command.Told(schedule: schedule, read: nil, voice: voice, tracks: [])
+            let unread = Story.Command.Told(schedule: schedule, read: nil, voice: voice, tracks: [], caching: .cached)
             #expect(throws: Story.Command.Error.self) { try sounding.mix(unread) }
         }
     }
