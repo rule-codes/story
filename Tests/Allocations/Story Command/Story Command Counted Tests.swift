@@ -9,7 +9,9 @@
     import Transcript
 
     extension Allocations {
-        private static let signal = try! Signal<Float>(rate: try! Rate(Rational(1)), channels: 1, samples: [1.5])
+        private static func signal() throws -> Signal<Float> {
+            try Signal<Float>(rate: try Rate(Rational(1)), channels: 1, samples: [1.5])
+        }
 
         @Test
         func `Story Command hearing holds its closure`() {
@@ -36,9 +38,9 @@
             Self.record("Story.Command.Sounding.init(mix:ducked:apart:effects:)", expected: 3) {
                 Benchmark.consume(
                     Story.Command.Sounding<Int>(
-                        mix: { _ in Self.signal },
-                        ducked: { _ in (open: Self.signal, ducked: Self.signal) },
-                        apart: { _ in (voice: Self.signal, under: Self.signal) }
+                        mix: { _ in try Self.signal() },
+                        ducked: { _ in (open: try Self.signal(), ducked: try Self.signal()) },
+                        apart: { _ in (voice: try Self.signal(), under: try Self.signal()) }
                     )
                 )
             }
@@ -48,8 +50,7 @@
         // level of each window before it compares them.
         @Test
         func `Story Command level of a voice over music`() throws {
-            let one: Rational = 1
-            let signal = try Signal<Float>(rate: try Rate(one), channels: 1, samples: [1.5])
+            let signal = try Self.signal()
             Self.record("Story.Command.level(of:over:)", expected: 27) {
                 Benchmark.consume(Story.Command.level(of: signal, over: signal))
             }
@@ -59,8 +60,7 @@
         // channel and of the voice, and the lines of the report.
         @Test
         func `Story Command effects under a voice`() throws {
-            let one: Rational = 1
-            let signal = try Signal<Float>(rate: try Rate(one), channels: 1, samples: [1.5])
+            let signal = try Self.signal()
             Self.record("Story.Command.effects(_:under:apart:)", expected: 18) {
                 Benchmark.consume(Story.Command.effects(signal, under: signal))
             }
