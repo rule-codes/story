@@ -48,7 +48,7 @@
         public static var cover: Signal<Float>.Decibel { 6 }
 
         public static func level(of voice: Signal<Float>, over under: Signal<Float>) -> [Swift.String] {
-            let hop = Cardinal(UInt(Swift.max(1, voice.rate.nearest(to: 0.05).exactly(Int.self) ?? 1)))
+            let hop = Cardinal(UInt(Swift.max(1, voice.rate.nearest(to: 0.05)?.exactly(Int.self) ?? 1)))
             let step = Double(Int(bitPattern: hop)) / voice.rate.frequency.approximation(as: Double.self)
             var both = voice.level(over: under, from: 300, to: 3400, every: hop, within: 15).compactMap { $0.map { Double($0.value) } }
             both.sort()
