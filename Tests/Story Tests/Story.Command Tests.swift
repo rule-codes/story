@@ -316,6 +316,21 @@
         }
 
         @Test
+        func `a score that fails to play is an error of sound`() async throws {
+            struct Broken: Swift.Error {}
+            let film = `Story.Film Tests`.Tale()
+            let sounding = film.sound({ _, _, _ throws(Broken) in throw Broken() })
+            let voice = try Self.signal(0.2, seconds: 1)
+            let told = Story.Command.Told(schedule: film.schedule(heard: nil), read: nil, voice: voice, tracks: [], caching: .cached)
+            await #expect {
+                try await sounding.mix(told)
+            } throws: { error in
+                guard case .sound(let reason) = error as? Story.Command.Error else { return false }
+                return reason is Broken
+            }
+        }
+
+        @Test
         func `a score asked for twice at once is awaited and played once, and again only for a run that keeps nothing`() async throws {
             let film = `Story.Film Tests`.Tale()
             let schedule = film.schedule(heard: nil)
