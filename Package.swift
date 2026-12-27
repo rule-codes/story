@@ -173,7 +173,11 @@ let package = Package(
                 .product(name: "Picture Drawing", package: "picture"),
                 .product(name: "Picture Dependency", package: "picture"),
                 .product(name: "Picture", package: "picture"),
-                .product(name: "Watercolor", package: "watercolor"),
+                .product(
+                    name: "Watercolor",
+                    package: "watercolor",
+                    condition: .when(traits: ["Watercolor"])
+                ),
                 .product(name: "Rate", package: "rate"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Rational", package: "rational"),
