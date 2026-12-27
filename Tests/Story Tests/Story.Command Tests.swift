@@ -54,8 +54,8 @@
         func `the voice over the music is said in decibels, or that nothing is under it`() throws {
             let voice = try Self.signal(0.5, seconds: 2)
             let under = try Self.signal(0.25, seconds: 2)
-            #expect(Story.Command.level(of: voice, over: under).first?.hasPrefix("voice over music\t6.0 dB typical") == true)
-            #expect(Story.Command.level(of: voice, over: try Self.signal(0, seconds: 2)) == ["voice over music\tnothing under the voice"])
+            #expect(try Story.Command.level(of: voice, over: under).first?.hasPrefix("voice over music\t6.0 dB typical") == true)
+            #expect(try Story.Command.level(of: voice, over: try Self.signal(0, seconds: 2)) == ["voice over music\tnothing under the voice"])
         }
 
         @Test

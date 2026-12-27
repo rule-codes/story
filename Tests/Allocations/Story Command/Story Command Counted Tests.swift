@@ -52,7 +52,7 @@
         func `Story Command level of a voice over music`() throws {
             let signal = try Self.signal()
             Self.record("Story.Command.level(of:over:)", expected: 27) {
-                Benchmark.consume(Story.Command.level(of: signal, over: signal))
+                do { Benchmark.consume(try Story.Command.level(of: signal, over: signal)) } catch {}
             }
         }
 
@@ -62,7 +62,7 @@
         func `Story Command effects under a voice`() throws {
             let signal = try Self.signal()
             Self.record("Story.Command.effects(_:under:apart:)", expected: 18) {
-                Benchmark.consume(Story.Command.effects(signal, under: signal))
+                do { Benchmark.consume(try Story.Command.effects(signal, under: signal)) } catch {}
             }
         }
     }

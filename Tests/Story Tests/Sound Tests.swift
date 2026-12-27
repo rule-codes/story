@@ -66,7 +66,7 @@
             let played = try Self.played(rate)
             let mix = try `Schedule Tests`.schedule.mix(music: played.music, effects: played.effects, voice: played.take, room: nil)
             #expect(Story.Schedule<Int, `Schedule Tests`.Theme>.fade == 1.5)
-            let left = mix.channel(0)
+            let left = try mix.channel(0)
             let end = left.count
             #expect(abs(left[end - 1]) < 1e-4)
             #expect(Self.rootMeanSquare(left[(end - 800)..<end]) < 0.1 * Self.rootMeanSquare(left[(end - 32_800)..<(end - 32_000)]))

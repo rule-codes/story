@@ -87,9 +87,14 @@
                 } catch {
                     throw Film::Film.Failure(error.reason)
                 }
-                var lines = Story.Command.level(of: apart.voice, over: apart.under)
-                if let effects {
-                    lines += Story.Command.effects(effects.effects, under: effects.voice)
+                var lines: [Swift.String]
+                do throws(Signal<Float>.Error) {
+                    lines = try Story.Command.level(of: apart.voice, over: apart.under)
+                    if let effects {
+                        lines += try Story.Command.effects(effects.effects, under: effects.voice)
+                    }
+                } catch {
+                    throw Film::Film.Failure(error)
                 }
                 if let hearing {
                     do throws(Story.Command.Error) {

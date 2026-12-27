@@ -30,7 +30,7 @@ struct `Story.Read Tests` {
                 air: [1]
             )
             let spoken = try read.spoken(take, length: read.length)
-            let samples = spoken.channel(0)
+            let samples = try spoken.channel(0)
             #expect(samples.count == Int(Story.seconds(read.length) * 16_000))
             #expect(samples[8_000] != 0)
             #expect(samples[22_000] == 0)

@@ -20,7 +20,7 @@
         func `each effect is found where it begins, with its level, its side and its pitch`() throws {
             let effects = try Self.tone(1_000, from: 0.5, left: 0.1, right: 0.05).mixed(with: try Self.tone(500, from: 1.2, left: 0.02, right: 0.02), at: 0)
             let voice = try Self.tone(250, from: 1.2, left: 0.5, right: 0.5)
-            let lines = Story.Command.effects(effects, under: voice)
+            let lines = try Story.Command.effects(effects, under: voice)
             #expect(lines.count == 3)
             #expect(lines.first == "effects\t2 begin")
             #expect(lines.dropFirst().first?.hasPrefix("effect\t0.50 s\t") == true)

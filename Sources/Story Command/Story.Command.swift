@@ -47,10 +47,11 @@
     extension Story.Command {
         public static var cover: Signal<Float>.Decibel { 6 }
 
-        public static func level(of voice: Signal<Float>, over under: Signal<Float>) -> [Swift.String] {
+        public static func level(of voice: Signal<Float>, over under: Signal<Float>) throws(Signal<Float>.Error) -> [Swift.String] {
             let hop = Cardinal(UInt(Swift.max(1, voice.rate.nearest(to: 0.05)?.exactly(Int.self) ?? 1)))
             let step = Double(Int(bitPattern: hop)) / voice.rate.frequency.approximation(as: Double.self)
-            var both = voice.level(over: under, from: 300, to: 3400, every: hop, within: 15).compactMap { $0.map { Double($0.value) } }
+            let levels = try voice.level(over: under, from: 300, to: 3400, every: hop, within: 15)
+            var both = levels.compactMap { $0.map { Double($0.value) } }
             both.sort()
             guard !both.isEmpty else { return ["voice over music\tnothing under the voice"] }
             let least = Double(cover.value)
@@ -61,12 +62,13 @@
             ]
         }
 
-        public static func effects(_ effects: Signal<Float>, under voice: Signal<Float>, apart: Double = 0.15) -> [Swift.String] {
+        public static func effects(
+            _ effects: Signal<Float>,
+            under voice: Signal<Float>,
+            apart: Double = 0.15
+        ) throws(Signal<Float>.Error) -> [Swift.String] {
             let hertz = effects.rate.frequency.approximation(as: Double.self)
             let hop = Swift.max(1, Int((hertz / 100).rounded()))
-            func channels(_ signal: Signal<Float>) -> [[Float]] {
-                (0..<Int(bitPattern: signal.channels)).map { signal.channel(Ordinal(UInt($0))) }
-            }
             func powers(_ samples: [Float]) -> [Double] {
                 (0..<(samples.count / hop)).map { window in
                     samples[(window * hop)..<((window + 1) * hop)].reduce(0.0) { $0 + Double($1) * Double($1) } / Double(hop)
@@ -84,11 +86,11 @@
                 for sample in samples { (first, second) = (Double(sample) + coefficient * first - second, first) }
                 return first * first + second * second - coefficient * first * second
             }
-            let sides = channels(effects)
+            let sides = try (0..<Int(bitPattern: effects.channels)).map { (side: Int) throws(Signal<Float>.Error) in try effects.channel(Ordinal(UInt(side))) }
             let middle = sides.first.map { first in first.indices.map { tick in sides.reduce(Float(0)) { $0 + $1[tick] } / Float(sides.count) } } ?? []
             let heard = powers(middle)
             let apiece = sides.map(powers)
-            let said = powers(voice.channels > 0 ? voice.channel(0) : [])
+            let said = powers(try voice.channel(0))
             let floor = 1e-7
             var lines: [Swift.String] = []
             var last = -1000
