@@ -4,8 +4,15 @@ import Testing
 
 @Suite
 struct `Walk Tests` {
+    @Test
+    func `a walk that has not begun or is over stands still, at any pace`() {
+        for instant in [0, 10] as [Rational] {
+            #expect(Story.Stage(clock: .at(instant), length: 10).walk(from: 1, over: 4, between: 200, and: 1000, pace: 0).stride == 0)
+        }
+    }
+
     static func walk(at seconds: Double) -> Story.Walk {
-        Story.Stage(clock: .at(Story.instant(seconds)), length: 10).walk(from: 1, over: 4, between: 200, and: 1000, pace: 0.5)
+        Story.Stage(clock: .at(Rational(floatLiteral: seconds)), length: 10).walk(from: 1, over: 4, between: 200, and: 1000, pace: 0.5)
     }
 
     @Test

@@ -25,10 +25,7 @@ extension Story.Beat {
         }
 
         public static func buildArray(_ beats: [[Story.Beat<Scene, Theme>]]) -> [Story.Beat<Scene, Theme>] {
-            var joined: [Story.Beat<Scene, Theme>] = []
-            joined.reserveCapacity(beats.reduce(0) { $0 + $1.count })
-            for part in beats { joined.append(contentsOf: part) }
-            return joined
+            beats.dropFirst().reduce(into: beats.first ?? []) { $0 += $1 }
         }
     }
 }

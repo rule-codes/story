@@ -37,12 +37,12 @@ extension Story.Stage {
     ) -> Story.Walk {
         let going = eased(Easing<Double>.glide, from: start, over: span)
         let position = a + (b - a) * going
-        let travelled = Swift.abs(b - a) * going
-        let remaining = Swift.abs(b - a) * (1 - going)
-        guard let instant = clock.instant, going > 0, going < 1 else {
+        let travelled = (b - a).magnitude * going
+        let remaining = (b - a).magnitude * (1 - going)
+        let width = Easing<Double>.smoothstep(from: 0, to: Self.settling, at: Swift.min(going, 1 - going))
+        guard let instant = clock.instant, width > 0 else {
             return Story.Walk(position: position, stride: 0, travelled: travelled, remaining: remaining)
         }
-        let width = Easing<Double>.smoothstep(from: 0, to: Self.settling, at: Swift.min(going, 1 - going))
         let stride = width * Double.sin(2 * Double.pi * Double(instant - start) / Double(pace))
         return Story.Walk(position: position, stride: stride, travelled: travelled, remaining: remaining)
     }

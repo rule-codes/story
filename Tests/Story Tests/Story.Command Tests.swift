@@ -13,6 +13,7 @@
     import Sound_File
     import Story
     import Story_Command
+    import Story_Sound
     import Synchronization
     import Testing
     import Titling
@@ -21,9 +22,10 @@
 
     @Suite
     struct `Story.Command Tests` {
-        static func signal(_ amplitude: Float, seconds: Double) throws -> Signal<Float> {
-            let count = Int(seconds * 48_000)
-            return try Signal(rate: try Rate(48_000), channels: [(0..<count).map { $0 % 48 < 24 ? amplitude : -amplitude }])
+        static func signal(_ amplitude: Float, seconds: Double, rate: Int = 1_000) throws -> Signal<Float> {
+            let count = Int(seconds * Double(rate))
+            let half = rate < 48_000 ? 5 : 24
+            return try Signal(rate: try Rate(Integer(rate)), channels: [(0..<count).map { $0 / half % 2 == 0 ? amplitude : -amplitude }])
         }
 
         static func temporary(_ name: Swift.String) throws -> Swift.String {
@@ -48,14 +50,77 @@
             let broken = try Self.temporary("broken.json")
             try Self.write([], broken)
             #expect(throws: Story.Command.Error.self) { try Story.Command.heard(try Path(validating: broken)) }
+            let folder = try File.Path.Temporary.directory
+            #expect { try Story.Command.heard(folder) } throws: { error in
+                if case .read = error as? Story.Command.Error { true } else { false }
+            }
         }
 
         @Test
         func `the voice over the music is said in decibels, or that nothing is under it`() throws {
-            let voice = try Self.signal(0.5, seconds: 2)
-            let under = try Self.signal(0.25, seconds: 2)
-            #expect(try Story.Command.level(of: voice, over: under).first?.hasPrefix("voice over music\t6.0 dB typical") == true)
-            #expect(try Story.Command.level(of: voice, over: try Self.signal(0, seconds: 2)) == ["voice over music\tnothing under the voice"])
+            let voice = try Self.signal(0.5, seconds: 2, rate: 48_000)
+            let under = try Self.signal(0.25, seconds: 2, rate: 48_000)
+            let level = try Story.Command.level(of: voice, over: under)
+            #expect(level == ["voice over music\t6.0 dB typical, 6.0 dB lowest tenth, 0.0 s of 2.0 s under 6 dB (300-3400 Hz)"])
+            #expect(try Story.Command.level(of: voice, over: try Self.signal(0, seconds: 2, rate: 48_000)) == ["voice over music\tnothing under the voice"])
+        }
+
+        @Test
+        func `the lowest tenth of the voice is what it falls to, whenever it does`() throws {
+            let samples = try Self.signal(0.5, seconds: 1.5, rate: 48_000).channel(0) + Self.signal(0.25, seconds: 0.5, rate: 48_000).channel(0)
+            let voice = try Signal<Float>(rate: try Rate(48_000), channels: [samples])
+            let level = try Story.Command.level(of: voice, over: try Self.signal(0.25, seconds: 2, rate: 48_000))
+            #expect(level == ["voice over music\t6.0 dB typical, 0.0 dB lowest tenth, 0.5 s of 2.0 s under 6 dB (300-3400 Hz)"])
+        }
+
+        static func sound(_ bursts: [(over: Range<Double>, level: Float, hertz: Double)], sides: [Float] = [1], seconds: Double = 2) throws -> Signal<Float> {
+            let samples = (0..<Int(seconds * 16_000)).map { tick -> Float in
+                let second = Double(tick) / 16_000
+                guard let burst = bursts.first(where: { $0.over.contains(second) }) else { return 0 }
+                return burst.level * Float(Double.sin(2 * Double.pi * burst.hertz * second))
+            }
+            return try Signal(rate: try Rate(16_000), channels: sides.map { side in samples.map { $0 * side } })
+        }
+
+        @Test
+        func `each effect is said with its instant, its level beside the voice, its side and its strongest tone`() throws {
+            let effects = try Self.sound([(0.5..<0.8, 0.5, 1000), (1.9..<2, 0.5, 2000)], sides: [1, 0.5])
+            let voice = try Self.sound([(0..<1, 0.1, 500)])
+            #expect(
+                try Story.Command.effects(effects, under: voice) == [
+                    "effects\t2 begin",
+                    "effect\t0.50 s\t-11.5 dB, voice -23.0 dB, left 6.0 dB over right, strongest at 1000 Hz",
+                    "effect\t1.90 s\t-11.5 dB, voice silent, left 6.0 dB over right, strongest at 2000 Hz",
+                ]
+            )
+        }
+
+        @Test
+        func `an effect that swells is another once it is a while after the last, and one from the start is heard`() throws {
+            let effects = try Self.sound([(0..<0.2, 0.05, 1000), (0.2..<0.3, 0.5, 1000), (1..<1.4, 0.05, 1000), (1.4..<1.5, 0.5, 1000)])
+            let lines = try Story.Command.effects(effects, under: try Self.sound([], seconds: 0.5))
+            #expect(lines.compactMap { $0.split(separator: "\t").dropFirst().first } == ["3 begin", "0.00 s", "1.00 s", "1.40 s"])
+            #expect(lines.dropFirst().allSatisfy { $0.contains("voice silent, strongest at 1000 Hz") })
+        }
+
+        @Test
+        func `an effect out of what is just too soft to hear is one, however little louder it is`() throws {
+            let samples = (0..<16_000).map { tick -> Float in tick < 8_000 && !tick.isMultiple(of: 2) ? 0 : 0x1p-11 }
+            let effects = try Signal<Float>(rate: try Rate(16_000), channels: [samples])
+            #expect(try Story.Command.effects(effects, under: effects).first == "effects\t1 begin")
+        }
+
+        @Test(arguments: [Double.nan, .infinity])
+        func `effects never far enough apart are the first alone`(apart: Double) throws {
+            let effects = try Self.sound([(0.5..<0.6, 0.5, 1000), (1.9..<2, 0.5, 2000)])
+            #expect(try Story.Command.effects(effects, under: effects, apart: apart).first == "effects\t1 begin")
+        }
+
+        @Test
+        func `effects at a rate no window of a hundredth fits are none`() throws {
+            let rate = try Rate(Rational(Integer(Int.max)) * 1000)
+            let sound = try Signal<Float>(rate: rate, channels: [[0.5, -0.5, 0.5]])
+            #expect(try Story.Command.effects(sound, under: sound) == ["effects\t0 begin"])
         }
 
         @Test
@@ -86,6 +151,9 @@
             #expect(throws: Story.Command.Error.self) { try film.laid(nil) }
             let twice = Story.Words(.nl, ["one": "{start} A {start} b."])
             #expect(throws: Story.Command.Error.self) { try film.recorded(heard, words: twice) }
+            #expect { try film.laid(Transcript.Heard(Transcript([`Story.Film Tests`.paragraph[1]]))) } throws: { error in
+                if case .timing(.missing) = error as? Story.Command.Error { true } else { false }
+            }
         }
 
         @Test
@@ -158,9 +226,9 @@
             let hearing = Story.Command.Hearing { _, _ in Transcript([]) }
             let kept = try Self.temporary("kept.json")
             try Self.write(Self.heard.json, kept)
-            try await film.heard(Film::Film.Command.Request(), by: hearing)
+            #expect(try await film.heard(Film::Film.Command.Request(), by: hearing) == nil)
             let take = try Self.temporary("take.wav")
-            try await film.heard(Film::Film.Command.Request(settings: ["heard=\(kept)", "voice=\(take)"]), by: hearing)
+            #expect(try await film.heard(Film::Film.Command.Request(settings: ["heard=\(kept)", "voice=\(take)"]), by: hearing) == nil)
             #expect(try Story.Command.heard(try Path(validating: kept))?.transcript.words.count == 2)
             let unheard = try Self.temporary("unheard.json")
             await #expect(throws: Story.Command.Error.self) {
@@ -292,13 +360,8 @@
             await #expect(throws: Film::Film.Failure.self) { try await ducked(!uncached) }
             let mix = try Self.signal(0, seconds: 1)
             await #expect(throws: Film::Film.Failure.self) { try await measures(mix) }
-            #if canImport(AVFoundation)
-                let decodes = true
-            #else
-                let decodes = false
-            #endif
             let given: Story.Command.Caching = uncached ? .uncached : .cached
-            #expect(asked.withLock { $0 } == (decodes ? [given, given, given] : []))
+            #expect(asked.withLock { $0 } == [given, given, given])
         }
 
         static func played(_ length: Rational, _ rate: Rate) throws(Signal<Float>.Error) -> (music: Signal<Float>, effects: Signal<Float>) {
@@ -374,6 +437,124 @@
             #expect(try await sounding.effects?(told).voice.count == mix.count)
             let unread = Story.Command.Told(schedule: schedule, read: nil, voice: voice, tracks: [], caching: .cached)
             await #expect(throws: Story.Command.Error.self) { try await sounding.mix(unread) }
+        }
+
+        static func told(_ film: `Story.Film Tests`.Tale, _ name: Swift.String) throws -> Swift.String {
+            let take = try Self.temporary(name)
+            try Self.signal(0.2, seconds: 3).write(to: try Path(validating: take))
+            return take
+        }
+
+        @Test
+        func `a command mixes its take, and measures the voice, the effects and the words the mix loses`() async throws {
+            struct Deaf: Swift.Error {}
+            let film = `Story.Film Tests`.Tale()
+            let face = try Self.face()
+            let request = Film::Film.Command.Request(settings: ["fonts=\(face.directory)", "voice=\(try Self.told(film, "measured.wav"))"])
+            let sounding = film.sound({ schedule, rate, _ throws(Signal<Float>.Error) in try Self.played(schedule.length, rate) })
+            let bare = Story.Command.Sounding<`Story.Film Tests`.Tale.Theme>(mix: sounding.mix, ducked: sounding.ducked, apart: sounding.apart)
+            #expect(bare.effects == nil)
+            func cut(_ sound: `Story.Film Tests`.Tale.Sounding, _ hearing: Story.Command.Hearing?) throws -> Film::Film.Cut<Swift.String> {
+                try film.command(request, over: .black, face: face.name, subtitles: Self.style, sound: sound, hearing: hearing)
+            }
+            let whole = try cut(sounding, Story.Command.Hearing { _, _ in Transcript(`Story.Film Tests`.paragraph) })
+            guard let sound = whole.sound, let ducked = whole.ducked, let measures = whole.measures else {
+                Issue.record("the command gave no sound")
+                return
+            }
+            let mix = try await sound(true)
+            #expect(!mix.isEmpty)
+            #expect(try await ducked(true).ducked.count == mix.count)
+            let level = "voice over music\tnothing under the voice"
+            #expect(try await measures(mix) == [level, "effects\t0 begin", "lost\t0 of the 2 words heard in the voice alone, of 6 in the script"])
+            let unheard = try cut(bare, nil).measures
+            #expect(try await unheard?(mix) == [level])
+            let slow = Story.Command.Sounding<`Story.Film Tests`.Tale.Theme>(
+                mix: sounding.mix,
+                ducked: sounding.ducked,
+                apart: { told throws(any Swift.Error) in (told.voice, try Signal<Float>(rate: try Rate(1), channels: 1, count: 1, repeating: 0)) }
+            )
+            let unmeasured = try cut(slow, nil).measures
+            await #expect(throws: Film::Film.Failure.self) { try await unmeasured?(mix) }
+            let deaf = try cut(bare, Story.Command.Hearing { _, _ throws(Deaf) in throw Deaf() }).measures
+            #expect(try await deaf?(mix) == [level, "lost\tnot heard: Deaf()"])
+        }
+
+        @Test
+        func `a setting that is no path is refused`() throws {
+            #expect { try `Story.Film Tests`.Tale().command(Film::Film.Command.Request(settings: ["heard=a\0b"]), over: .black, face: "", subtitles: Self.style) } throws: { error in
+                if case .path = error as? Story.Command.Error { true } else { false }
+            }
+        }
+
+        @Test
+        func `what a take is heard to say is written where it was asked, or the command says why not`() async throws {
+            let film = `Story.Film Tests`.Tale()
+            let take = try Self.told(film, "dictated.wav")
+            let written = try Self.temporary("dictated-\(UInt64.random(in: 0 ... .max)).json")
+            let hearing = Story.Command.Hearing { _, _ in Transcript(`Story.Film Tests`.paragraph) }
+            let said = try await film.heard(Film::Film.Command.Request(settings: ["heard=\(written)", "voice=\(take)"]), by: hearing)
+            #expect(said == "heard 2 words of \(take) into \(written)")
+            #expect(try Story.Command.heard(try Path(validating: written))?.transcript == (try Transcript.Heard(json: Self.heard.json)).transcript)
+            let nowhere = Swift.String(try File.Path.Temporary.directory / "no such folder" / "heard.json")
+            await #expect {
+                try await film.heard(Film::Film.Command.Request(settings: ["heard=\(nowhere)", "voice=\(take)"]), by: hearing)
+            } throws: { error in
+                if case .write = error as? Story.Command.Error { true } else { false }
+            }
+        }
+
+        @Test
+        func `a film told as it is read is mixed with the voice where the read lays it, and a voice that does not fit is refused`() async throws {
+            struct Broken: Swift.Error {}
+            let film = `Story.Film Tests`.Read()
+            let read = try #require(try film.recorded(Self.heard))
+            let schedule = try film.laid(Self.heard)
+            func told(_ voice: Signal<Float>) -> Story.Command.Told<Int> {
+                Story.Command.Told(schedule: schedule, read: read, voice: voice, tracks: [], caching: .cached)
+            }
+            func sounds(_ error: any Swift.Error) -> Bool { if case .sound = error as? Story.Command.Error { true } else { false } }
+            let played = film.sound({ schedule, rate, _ throws(Signal<Float>.Error) in try Self.played(schedule.length, rate) })
+            let voice = try Self.signal(0.2, seconds: 2)
+            let said = try await played.apart(told(voice)).voice
+            let laid = try read.spoken(voice, length: read.length)
+            #expect(said.count == laid.count && said.duration == read.length)
+            let wide = try Signal<Float>(rate: voice.rate, channels: 3, count: voice.count, repeating: 0.1)
+            await #expect { try await played.mix(told(wide)) } throws: { sounds($0) }
+            let score = film.sound(read: { read, rate, _ throws(Signal<Float>.Error) in try Self.played(read.length, rate) })
+            await #expect { try await score.mix(told(wide)) } throws: { sounds($0) }
+            let broken = film.sound(read: { _, _, _ throws(Broken) in throw Broken() })
+            await #expect { try await broken.mix(told(voice)) } throws: { sounds($0) }
+        }
+
+        @Test
+        func `a run that is cancelled while another plays the score is told so`() async throws {
+            let film = `Story.Film Tests`.Tale()
+            let schedule = film.schedule(heard: nil)
+            let (begun, begin) = AsyncStream<Void>.makeStream()
+            let (ended, end) = AsyncStream<Void>.makeStream()
+            let sounding = film.sound({ schedule, rate, _ async throws(Signal<Float>.Error) in
+                begin.finish()
+                for await _ in ended {}
+                return try Self.played(schedule.length, rate)
+            })
+            let told = Story.Command.Told(schedule: schedule, read: nil, voice: try Self.signal(0.2, seconds: 1), tracks: [], caching: .cached)
+            let playing = Task { try await sounding.mix(told) }
+            for await _ in begun {}
+            let waiting = Task { try await sounding.mix(told) }
+            waiting.cancel()
+            await #expect { try await waiting.value } throws: { error in
+                if case .sound(let reason) = error as? Story.Command.Error { reason is CancellationError } else { false }
+            }
+            end.finish()
+            _ = try await playing.value
+        }
+
+        @Test
+        func `an act asked for is its beats, and one the film does not have stays as it was written`() {
+            let film = `Story.Film Tests`.Tale()
+            #expect(film.parts(of: ["still", "--act", "act", "3"]) == ["still", "--part", "one,two", "3"])
+            for arguments in [["still"], ["--act"], ["--act", "none"]] { #expect(film.parts(of: arguments) == arguments) }
         }
     }
 #endif

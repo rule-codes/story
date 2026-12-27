@@ -41,6 +41,19 @@ struct `Story.Transition Tests` {
     }
 
     @Test
+    func `a gathering passage is drawn whole between its coming and its leaving`() throws {
+        func gathered(at instant: Rational, _ transition: Story.Transition = .page.gathering()) -> (covered: Double, leaving: Bool)? {
+            Story.Stage(clock: .at(instant), length: 10).gathered(transition)
+        }
+        #expect(gathered(at: 5) == nil)
+        #expect(gathered(at: 0, .page) == nil)
+        let coming = try #require(gathered(at: 0))
+        #expect(abs(coming.covered - Story.Transition.Gather.least) < 1e-12 && !coming.leaving)
+        let leaving = try #require(gathered(at: 10))
+        #expect(abs(leaving.covered - Story.Transition.Gather.least) < 1e-12 && leaving.leaving)
+    }
+
+    @Test
     func `a turn is the same turn however often it is named`() {
         #expect(Swift.Set([Story.Turn(1), Story.Turn(1), Story.Turn("1")]).count == 2)
     }

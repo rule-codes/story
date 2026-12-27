@@ -1,4 +1,5 @@
 import Dependency
+import Film
 import IETF_RFC_5646
 import Ordinal
 import Picture
@@ -59,7 +60,7 @@ struct `Place Tests` {
         ]
     )
 
-    static func s(_ seconds: Double) -> Rational { Story.instant(seconds) }
+    static func s(_ seconds: Double) -> Rational { Rational(floatLiteral: seconds) }
 
     static let voice = Story.Voice<Swift.String>([
         "one": [s(0.5)..<s(1.6), s(2.4)..<s(3.0)],
@@ -96,15 +97,17 @@ struct `Place Tests` {
         #expect(Self.script.beats.map(\.name) == ["one", "two", "three"])
         #expect(Self.script.beats(ofAct: "in") == 0..<2)
         #expect(Self.script.beats(ofAct: "out") == 2..<3)
+        #expect(Self.script.beats(ofAct: "after") == nil)
+        #expect(Story.Screenplay<Int, Int>(tempo: Tempo.minute(60), acts: []).beats.isEmpty)
         #expect(Self.script.beats[1].continues)
         #expect(Self.script.beats[0].theme == .box)
         #expect(Self.script.beats[2].hold == 1)
     }
 
     @Test
-    func `a moment holds each turn of its passage at the line that carries it`() {
+    func `a moment holds each turn of its passage at the line that carries it`() throws {
         let schedule = Self.schedule
-        let moment = schedule.moment(1, at: .zero)
+        let moment = try #require(schedule.moment(1, at: .zero))
         let first = schedule.beats.layers[0]
         let second = schedule.beats.layers[1]
         func at(_ instant: Rational) -> Rational { instant - first.lifetime.lowerBound }
@@ -119,22 +122,25 @@ struct `Place Tests` {
         var heard = Self.voice
         heard.lines["three"] = [Self.s(11.0)..<Self.s(11.8), nil]
         let schedule = Story.Schedule(Self.script, words: text, voice: heard)
-        #expect(schedule.moment(2, at: .zero).card == [["Card", "line."]])
-        #expect(schedule.moment(0, at: .zero).card.isEmpty)
+        #expect(schedule.moment(2, at: .zero)?.card == [["Card", "line."]])
+        #expect(schedule.moment(0, at: .zero)?.card.isEmpty == true)
     }
 
     @Test
-    func `a place asks for its own turns and never finds another place's`() {
+    func `a place asks for its own turns and never finds another place's`() throws {
         let schedule = Self.schedule
-        let moment = schedule.moment(0, at: .zero)
+        let moment = try #require(schedule.moment(0, at: .zero))
         #expect(moment.at(Road.Turn.walks) == nil)
+        #expect(moment.eased(.glide, after: Road.Turn.walks, over: 1) == 0)
+        #expect(schedule.moment(0, at: nil)?.eased(.glide, after: Road.Turn.walks, over: 1) == 1)
+        #expect(!moment.taken(Story.Framing.Cue(at: 5, framing: .near), from: Road.Turn.walks))
         #expect(moment.at(Room.Turn.enters) != nil)
     }
 
     @Test
-    func `framings are taken a little before their lines and a script's own point wins`() {
+    func `framings are taken a little before their lines and a script's own point wins`() throws {
         let schedule = Self.schedule
-        let moment = schedule.moment(0, at: .zero)
+        let moment = try #require(schedule.moment(0, at: .zero))
         let first = schedule.beats.layers[0]
         #expect(moment.framings.map(\.framing) == [.wide, .near, .on(Picture.Plane.Point<2>([10, 20]), zoom: 3)])
         #expect(moment.framings[0].at == 0)
@@ -146,7 +152,7 @@ struct `Place Tests` {
     }
 
     @Test
-    func `a continued beat that opens on a framing of its own cuts to it, and the beat before never glides toward it`() {
+    func `a continued beat that opens on a framing of its own cuts to it, and the beat before never glides toward it`() throws {
         let script = Story.Screenplay<Story.Scene, Theme>(tempo: Tempo.minute(72)) {
             Story.Act("in") {
                 Story.Beat("one", in: Room(), opening: .wide) {
@@ -162,10 +168,10 @@ struct `Place Tests` {
             }
         }
         let schedule = Story.Schedule(script, words: Self.words, voice: Self.voice)
-        let before = schedule.moment(0, at: .zero)
+        let before = try #require(schedule.moment(0, at: .zero))
         #expect(before.framings.map(\.framing) == [.wide, .near])
         #expect(before.at(Room.Turn.leaves) != nil)
-        let after = schedule.moment(1, at: .zero)
+        let after = try #require(schedule.moment(1, at: .zero))
         #expect(after.framings.map(\.framing) == [.detail, .close])
         #expect(after.at(Room.Turn.enters) != nil)
         #expect(after.shots { _ in Picture.Plane.Point<2>([1, 2]) }.first == Story.Camera.Shot(at: 0, zoom: 2.2, subject: Picture.Plane.Point<2>([1, 2])))
@@ -280,12 +286,12 @@ struct `Place Tests` {
             }
         }
         let schedule = Story.Schedule(script, words: Self.words, voice: Self.voice)
-        #expect(schedule.moment(0, at: .zero).stage.entry == .drains)
-        #expect(schedule.moment(0, at: .zero).stage.exit == .washes)
-        #expect(schedule.moment(1, at: .zero).stage.entry == .washes)
-        #expect(schedule.moment(1, at: .zero).stage.exit == .holds)
-        #expect(schedule.moment(2, at: .zero).stage.entry == .holds)
-        #expect(schedule.moment(2, at: .zero).stage.exit == .drains)
+        #expect(schedule.moment(0, at: .zero)?.stage.entry == .drains)
+        #expect(schedule.moment(0, at: .zero)?.stage.exit == .washes)
+        #expect(schedule.moment(1, at: .zero)?.stage.entry == .washes)
+        #expect(schedule.moment(1, at: .zero)?.stage.exit == .holds)
+        #expect(schedule.moment(2, at: .zero)?.stage.entry == .holds)
+        #expect(schedule.moment(2, at: .zero)?.stage.exit == .drains)
         #expect(Room().way == .drains)
     }
 
@@ -364,6 +370,7 @@ extension `Place Tests` {
         #expect(instants.map { shown(.said(from: 2, until: nil, over: 0), at: $0) } == [0, 0, 0, 0, 0, 1, 1])
         #expect(shown(.said(from: 3, until: nil, over: 0), at: 9) == 0)
         #expect(shown(.said(from: 0, until: 3, over: 0), at: 9) == 1)
+        #expect(instants.map { shown(.said(from: 0, until: 1, over: 0), at: $0) } == [0, 1, 0, 0, 0, 0, 0])
     }
 
     @Test func `a title leaves with the ink, whatever its showing`() {
@@ -374,6 +381,22 @@ extension `Place Tests` {
         #expect(title.opacity(on: leaving, .page) < 1)
         #expect(title.opacity(on: Story.Stage(clock: .at(10 - Story.Transition.page.faded), length: 10), .page) < 0.001)
         #expect(title.opacity(on: .still, .calm) == 1)
+    }
+
+    @Test func `a place that cannot be set says why`() {
+        struct Unset: Story.Place {
+            enum Turn: Hashable, Sendable {}
+
+            func making(over: [Picture.Element]) -> Picture.Making {
+                Picture.Making { _ throws(Typesetting.Error) in throw .size }
+            }
+        }
+        #expect(throws: Typesetting.Error.size) { try Unset().picture(.still, on: .wide) }
+    }
+
+    @Test func `a proof with no length is a film of no length`() {
+        let proof = Story.Proof(name: "none", format: .wide, length: -1) { _ in Picture() }
+        #expect(proof.film(over: .black, face: `Story.Film Tests`.face).parts.span == 0..<0)
     }
 
     @Test func `a proof is a place with its turns one after another, and its still`() throws {

@@ -37,7 +37,7 @@ struct `Event Tests` {
         }
     }
 
-    static func s(_ seconds: Double) -> Rational { Story.instant(seconds) }
+    static func s(_ seconds: Double) -> Rational { Rational(floatLiteral: seconds) }
 
     static let words = Story.Words(.nl, ["one": "A b c. | D e f g.", "two": "I j k l m.", "three": "P q."])
 

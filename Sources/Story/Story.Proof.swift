@@ -55,15 +55,10 @@ extension Story.Proof {
             Film::Film.Cut<Swift.String>.Drawing(keeping: name) { () throws(Typesetting.Error) in
                 { frame, _ throws(Typesetting.Error) in
                     let age = rate.start(of: Integer(Int(bitPattern: frame.position)))
-                    let made = withDependencies {
-                        $0.font = face
-                    } operation: {
-                        Result { () throws(Typesetting.Error) -> Picture in try self.picture(age) }
-                    }
-                    return try made.get()
+                    return try Story.drawn(with: { $0.font = face }, drawing: { () throws(Typesetting.Error) in try self.picture(age) })
                 }
             },
-            over: 0..<length
+            over: Story.Spans.from(0, to: length)
         )
         return Film::Film.Cut(format, over: ground, parts: Timeline.Stack([part]))
     }
@@ -83,9 +78,8 @@ extension Story.Proof {
     ) -> Film::Film.Cut<Swift.String> {
         let frame = (width: format.size.width.underlying, height: format.size.height.underlying)
         let rate = format.rate
-        let parts = proofs.indices.map { index in
-            let proof = proofs[index]
-            return Timeline.Layer(
+        let parts = proofs.enumerated().map { index, proof in
+            Timeline.Layer(
                 Film::Film.Cut<Swift.String>.Drawing(proof.name) { () throws(Typesetting.Error) in
                     let size = (width: proof.format.size.width.underlying, height: proof.format.size.height.underlying)
                     let placed = Picture.Transform(
@@ -104,10 +98,10 @@ extension Story.Proof {
                     ]
                     return { _ in picture }
                 },
-                over: rate.start(of: Integer(index))..<rate.start(of: Integer(index + 1))
+                over: Story.Spans.from(rate.start(of: Integer(index)), to: rate.start(of: Integer(index) + 1))
             )
         }
-        let sheet = Motion.Reel<Swift.String>.Sheet(frames: proofs.indices.map { Ordinal(UInt($0)) }, columns: columns)
+        let sheet = Motion.Reel<Swift.String>.Sheet(frames: proofs.indices.map { Ordinal(UInt(clamping: $0)) }, columns: columns)
         return Film::Film.Cut(
             format,
             over: ground,

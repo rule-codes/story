@@ -1,6 +1,7 @@
 public import Easing
 public import Ordinal
 public import Rational
+import Standard_Library_Extensions
 
 extension Story {
 
@@ -41,9 +42,8 @@ extension Story.Stage {
     public var spoken: Rational { lines.last?.upperBound ?? .zero }
 
     public func beat(_ index: Ordinal) -> Rational? {
-        let position = Int(bitPattern: index)
-        if position < starts.count { return starts[position] }
-        return length
+        guard let position = Int(exactly: index) else { return length }
+        return starts.element(at: position) ?? length
     }
 
     public var words: Double {
@@ -66,10 +66,11 @@ extension Story.Stage {
     public static let inking: Rational = 0.12
 
     public static func cues(_ lines: [Range<Rational>]) -> [(from: Rational, until: Rational?)] {
-        lines.indices.map { line in
-            let from = lines[line].lowerBound - inking
-            guard line + 1 < lines.count else { return (from, nil) }
-            return (from, Swift.max(from + 0.2, lines[line + 1].lowerBound - inking))
+        var following = lines[...]
+        return lines.map { line in
+            following = following.dropFirst()
+            let from = line.lowerBound - inking
+            return (from, following.first.map { Swift.max(from + 0.2, $0.lowerBound - inking) })
         }
     }
 }

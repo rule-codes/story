@@ -100,9 +100,9 @@ extension Story.Words {
     ) throws(Failure) {
         var rest = text
         while !rest.isEmpty {
-            let end = rest.firstIndex(where: isSeparator) ?? rest.endIndex
-            if end != rest.startIndex { try body(rest[..<end]) }
-            rest = rest[end...].dropFirst()
+            let piece = rest.prefix { !isSeparator($0) }
+            if !piece.isEmpty { try body(piece) }
+            rest = rest.dropFirst(piece.count).dropFirst()
         }
     }
 

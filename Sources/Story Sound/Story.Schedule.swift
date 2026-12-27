@@ -27,7 +27,7 @@
             loudness: ITU.R.BS.`1770`.Loudness = Self.loudness
         ) throws(Error) -> Signal<Float> {
             let (music, voiced) = try laid(tracks, motifs: motifs, voice: take)
-            return try Self.lifted { () throws(ITU.R.BS.`1770`.Error) in
+            return try Error.loudness { () throws(ITU.R.BS.`1770`.Error) in
                 try Signal<Float>.Mix(depth: Self.ducking).mixed(music, under: voiced, by: Self.under, loudness: loudness, ceiling: Self.ceiling)
             }
         }
@@ -38,10 +38,8 @@
             voice take: Signal<Float>
         ) throws(Error) -> (open: Signal<Float>, ducked: Signal<Float>) {
             let (music, voiced) = try laid(tracks, motifs: motifs, voice: take)
-            do throws(ITU.R.BS.`1770`.Error) {
-                return try Signal<Float>.Mix(depth: Self.ducking).ducking(music, under: voiced, by: Self.under)
-            } catch {
-                throw .loudness(error)
+            return try Error.loudness { () throws(ITU.R.BS.`1770`.Error) in
+                try Signal<Float>.Mix(depth: Self.ducking).ducking(music, under: voiced, by: Self.under)
             }
         }
 
@@ -55,27 +53,15 @@
             if let missing = cues(motifs).first(where: { tracks[$0.source] == nil }) {
                 throw .missing(missing.source)
             }
-            do throws(Signal<Float>.Error) {
-                return (try Signal.laid(cues(motifs), of: tracks, rate: rate, count: count), try spoken(take))
-            } catch {
-                throw .signal(error)
-            }
-        }
-
-        static func lifted(_ make: () throws(ITU.R.BS.`1770`.Error) -> Signal<Float>) throws(Error) -> Signal<Float> {
-            do throws(ITU.R.BS.`1770`.Error) {
-                return try make()
-            } catch {
-                throw .loudness(error)
+            return try Error.signal { () throws(Signal<Float>.Error) in
+                (try Signal.laid(cues(motifs), of: tracks, rate: rate, count: count), try spoken(take))
             }
         }
     }
 
     extension Story.Schedule {
 
-        static func ticks(_ instant: Rational, rate: Rate) -> UInt {
-            UInt(Swift.max(0, rate.nearest(to: instant).exactly(Int.self) ?? 0))
-        }
+        static func ticks(_ instant: Rational, rate: Rate) -> UInt { rate.nearest(to: instant).clamped(UInt.self) }
 
         public func spoken(_ take: Signal<Float>) throws(Signal<Float>.Error) -> Signal<Float> {
             let cues: [Sound.Cue<Int>] = voice().filter { $0.at >= .zero }.map { line in
@@ -101,12 +87,7 @@
             room: Signal<Float>.Decibel? = Self.room,
             fade: Rational = Self.fade
         ) throws(Error) -> Signal<Float> {
-            let laid: Signal<Float>
-            do throws(Signal<Float>.Error) {
-                laid = try spoken(take)
-            } catch {
-                throw .signal(error)
-            }
+            let laid = try Error.signal { () throws(Signal<Float>.Error) in try spoken(take) }
             return try mix(music: music, effects: effects, said: laid, speech: speech, loudness: loudness, room: room, fade: fade)
         }
 
@@ -120,14 +101,12 @@
             fade: Rational = Self.fade
         ) throws(Error) -> Signal<Float> {
             let mix = Signal<Float>.Mix(depth: Self.ducking, room: room.map { Signal<Float>.Room(level: $0) })
-            let whole = try Self.lifted { () throws(ITU.R.BS.`1770`.Error) in
+            let whole = try Error.loudness { () throws(ITU.R.BS.`1770`.Error) in
                 try mix.mixed(music: music, effects: effects, voice: laid, speech: speech, peak: Self.peak, loudness: loudness, ceiling: Self.ceiling)
             }
             var generator = Threefry.Generator(key: Threefry.Key(seed: 58))
-            do throws(Signal<Float>.Error) {
-                return try mix.roomed(whole, using: &generator).faded(in: 0, out: Cardinal(Self.ticks(fade, rate: whole.rate)))
-            } catch {
-                throw .signal(error)
+            return try Error.signal { () throws(Signal<Float>.Error) in
+                try mix.roomed(whole, using: &generator).faded(in: 0, out: Cardinal(Self.ticks(fade, rate: whole.rate)))
             }
         }
 
@@ -136,10 +115,8 @@
             said laid: Signal<Float>,
             speech: ITU.R.BS.`1770`.Loudness = Self.speech
         ) throws(Error) -> (open: Signal<Float>, ducked: Signal<Float>) {
-            do throws(ITU.R.BS.`1770`.Error) {
-                return try Signal<Float>.Mix(depth: Self.ducking).ducking(music: music, voice: laid, speech: speech, peak: Self.peak)
-            } catch {
-                throw .loudness(error)
+            return try Error.loudness { () throws(ITU.R.BS.`1770`.Error) in
+                try Signal<Float>.Mix(depth: Self.ducking).ducking(music: music, voice: laid, speech: speech, peak: Self.peak)
             }
         }
 
@@ -149,10 +126,8 @@
             said laid: Signal<Float>,
             speech: ITU.R.BS.`1770`.Loudness = Self.speech
         ) throws(Error) -> (voice: Signal<Float>, under: Signal<Float>) {
-            do throws(ITU.R.BS.`1770`.Error) {
-                return try Signal<Float>.Mix(depth: Self.ducking).apart(music: music, effects: effects, voice: laid, speech: speech, peak: Self.peak)
-            } catch {
-                throw .loudness(error)
+            return try Error.loudness { () throws(ITU.R.BS.`1770`.Error) in
+                try Signal<Float>.Mix(depth: Self.ducking).apart(music: music, effects: effects, voice: laid, speech: speech, peak: Self.peak)
             }
         }
     }
@@ -161,49 +136,45 @@
         public static var handover: (out: Rational, in: Rational) { Story.Spans.handover }
         public static var crossfade: Rational { Story.Spans.crossfade }
 
+        private func start(of name: Swift.String) -> Rational? {
+            beats.layers.first { $0.content.beat.name == name }?.lifetime.lowerBound
+        }
+
         public func cues(_ motifs: [Theme: Story.Motif]) -> [Sound.Cue<Theme>] {
-            let beats = self.beats.layers.map { (beat: $0.content.beat, start: $0.lifetime.lowerBound, end: $0.lifetime.upperBound) }
             let half = Self.crossfade * Rational.half
             var cues: [Sound.Cue<Theme>] = []
-            var index = 0
-            while index < beats.count {
-                guard let theme = beats[index].beat.theme, let motif = motifs[theme] else {
-                    index += 1
+            var rest = beats.layers[...]
+            var before: Theme?
+            var opens = true
+            while let first = rest.first {
+                guard let theme = first.content.beat.theme, let motif = motifs[theme] else {
+                    before = first.content.beat.theme
+                    opens = false
+                    rest = rest.dropFirst()
                     continue
                 }
-                var last = index
-                while last + 1 < beats.count, beats[last + 1].beat.theme == theme {
-                    last += 1
-                }
-                let before = index > 0 ? beats[index - 1].beat.theme : nil
-                let runStart = beats[index].start
-                let runEnd = beats[last].end
-                let start: Rational = index == 0 ? .zero : (before == nil ? runStart : runStart + Self.handover.in)
-                let final = last == beats.indices.last
-                let end = final ? runEnd : runEnd + Self.handover.out
-                let offset: Rational
-                switch motif.entry {
-                case .restarts(let from):
-                    offset = from - start
-
-                case .anchored(let time, let name):
-                    let anchorStart = self.index(of: name).map { beats[Int(bitPattern: $0)].start } ?? start
-                    offset = time - anchorStart
-                }
+                let run = rest.prefix { $0.content.beat.theme == theme }
+                rest = rest.dropFirst(run.count)
+                var last = first
+                let start: Rational = opens ? .zero : (before == nil ? first.lifetime.lowerBound : first.lifetime.lowerBound + Self.handover.in)
+                let offset: Rational =
+                    switch motif.entry {
+                    case .restarts(let from): from - start
+                    case .anchored(let time, let name): time - (self.start(of: name) ?? start)
+                    }
                 var pieceStart = start
-                var level = beats[index].beat.mood.gain
-                var rise: Rational = index == 0 ? 0.05 : 1.2
-                for beat in index...last {
-                    let next = beat + 1 <= last ? beats[beat + 1].beat.mood.gain : nil
-                    guard let next, next != level else { continue }
-                    let boundary = beats[beat + 1].start
-                    let pieceEnd = boundary + half
+                var level = first.content.beat.mood.gain
+                var rise: Rational = opens ? 0.05 : 1.2
+                for next in run.dropFirst() {
+                    last = next
+                    guard next.content.beat.mood.gain != level else { continue }
+                    let boundary = next.lifetime.lowerBound
                     cues.append(
                         Sound.Cue(
                             of: theme,
                             at: pieceStart,
                             from: pieceStart + offset,
-                            length: pieceEnd - pieceStart,
+                            length: boundary + half - pieceStart,
                             rise: rise,
                             fall: Self.crossfade,
                             gain: motif.gain * level
@@ -211,9 +182,9 @@
                     )
                     pieceStart = boundary - half
                     rise = Self.crossfade
-                    level = next
+                    level = next.content.beat.mood.gain
                 }
-                let fall: Rational = final ? 1.4 : 1.6
+                let end = rest.isEmpty ? last.lifetime.upperBound : last.lifetime.upperBound + Self.handover.out
                 cues.append(
                     Sound.Cue(
                         of: theme,
@@ -221,11 +192,12 @@
                         from: pieceStart + offset,
                         length: end - pieceStart,
                         rise: rise,
-                        fall: fall,
+                        fall: rest.isEmpty ? 1.4 : 1.6,
                         gain: motif.gain * level
                     )
                 )
-                index = last + 1
+                before = theme
+                opens = false
             }
             return cues.map { cue in
                 var adjusted = cue

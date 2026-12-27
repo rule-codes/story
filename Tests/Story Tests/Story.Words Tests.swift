@@ -28,6 +28,11 @@ struct `Story.Words Tests` {
     }
 
     @Test
+    func `a paragraph without marks counts as one`() throws {
+        #expect(try Story.Words(.nl, ["one": "A b.", "two": "{door}C."]).marks() == ["door": Story.Anchor(paragraph: 1, word: "C.", before: true)])
+    }
+
+    @Test
     func `an anchor on a word said twice says which of the two it means`() {
         #expect(Story.Anchor.after("a", in: 0, occurrence: 1).description == "\"a\" (2) in paragraph 0")
     }

@@ -34,8 +34,11 @@ extension Story.Transition.Wash {
 
     static let strays: (least: Double, most: Double) = {
         let edge = pool(Picture.Plane.Point<2>([0, 0]), radius: 1, size: 1).outline(0)
-        let across = edge.filter { $0[1] > 0 && Swift.abs($0[0]) < 0.35 }.map { ($0[0] * $0[0] + $0[1] * $0[1]).squareRoot() }
-        return (across.min() ?? 1, across.max() ?? 1)
+        return edge.reduce(into: (least: Double.infinity, most: 0)) { strays, point in
+            guard point[1] > 0, point[0].magnitude < 0.35 else { return }
+            let reach = (point[0] * point[0] + point[1] * point[1]).squareRoot()
+            strays = (Swift.min(strays.least, reach), Swift.max(strays.most, reach))
+        }
     }()
 
     static let margin = 70.0

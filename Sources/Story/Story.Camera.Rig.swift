@@ -66,15 +66,17 @@ extension Story.Moment {
         on subject: ((Story.Framing.Cue) -> Picture.Plane.Point<2>)? = nil
     ) -> Story.Camera {
         let time = stage.clock.instant ?? .zero
-        var framed: (zoom: Double, subject: Picture.Plane.Point<2>)?
+        var framed = (zoom: 1.0, subject: rig.centre)
+        var opens = true
         eachShot(
             { subject?($0) ?? rig.centre },
             opening: nil,
             span: Story.Camera.Shot.span,
             each: { shot in
-                framed = framed.map { Story.Camera.gliding($0, to: shot, at: time) } ?? (shot.zoom, shot.subject)
+                framed = opens ? (shot.zoom, shot.subject) : Story.Camera.gliding(framed, to: shot, at: time)
+                opens = false
             }
         )
-        return Story.Camera(rig, push: stage.push, framed: framed ?? (1, rig.centre))
+        return Story.Camera(rig, push: stage.push, framed: framed)
     }
 }

@@ -1,3 +1,4 @@
+package import Dependency
 public import Rational
 
 public enum Story {}
@@ -7,19 +8,22 @@ extension Story {
         instant.approximation(as: Double.self)
     }
 
-    public static func instant(_ seconds: Double) -> Rational {
-        do throws(Rational.Error) {
-            return try Rational(exactly: seconds).rounded(denominator: 1000)
-        } catch {
-            preconditionFailure("\(seconds) s is not a time")
-        }
+    public static func instant(_ seconds: Double) throws(Rational.Error) -> Rational {
+        try Rational(exactly: seconds).rounded(denominator: 1000)
     }
+}
 
-    static func fraction(_ numerator: Int, _ denominator: Int) -> Rational {
-        do throws(Rational.Error) {
-            return try Rational(numerator: numerator, denominator: denominator)
-        } catch {
-            preconditionFailure("a span over \(denominator)")
+extension Story {
+    package static func drawn(
+        with change: (inout __Dependency.Values) -> Void,
+        drawing draw: () throws(Typesetting.Error) -> Picture
+    ) throws(Typesetting.Error) -> Picture {
+        let drawn = withDependencies(change) {
+            Result { () throws(Typesetting.Error) -> Picture in try draw() }
+        }
+        switch drawn {
+        case .success(let picture): return picture
+        case .failure(let error): throw error
         }
     }
 }

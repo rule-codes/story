@@ -19,7 +19,6 @@
             case timing(Story.Read.Error)
             case setting(Swift.String)
             case tempo
-            case decoding(Path)
             case hearing(any Swift.Error)
             case sound(any Swift.Error)
             case write(File.System.Write.Atomic.Error)

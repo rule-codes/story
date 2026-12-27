@@ -7,6 +7,7 @@ import Motion_Reel
 public import Ordinal
 public import Picture
 public import Rational
+import Standard_Library_Extensions
 import Timeline
 public import Titling
 
@@ -34,8 +35,8 @@ extension Story.Schedule where Scene == Story.Scene {
             }
         }
         guard missing.isEmpty else { throw .missing(missing) }
-        for index in starts.indices.dropFirst() where starts[index] <= starts[index - 1] {
-            throw .order(beats[index].name)
+        for (beat, (earlier, start)) in zip(beats.dropFirst(), zip(starts, starts.dropFirst())) where start <= earlier {
+            throw .order(beat.name)
         }
         self.init(script, starts: starts, lines: lines, end: read.length)
     }
@@ -43,89 +44,12 @@ extension Story.Schedule where Scene == Story.Scene {
 
 extension Story.Schedule where Scene == Story.Scene {
 
-    public func moment(_ index: Ordinal, at age: Rational?) -> Story.Moment {
-        let layers = beats.layers
-        let range = passage(of: index)
-        let first = Int(bitPattern: range.lowerBound)
-        let last = Int(bitPattern: range.upperBound)
-        let origin = layers[first].lifetime.lowerBound
-        var turns: [Story.Moment.Turn] = []
-        var framings: [Story.Framing.Cue] = []
-        let shown = Int(bitPattern: index)
-        var cut = false
-        for beat in first...last {
-            let timed = layers[beat]
-            if let opening = timed.content.beat.scene.opening {
-                if beat == first {
-                    framings.append(Story.Framing.Cue(at: 0, framing: opening))
-                } else if beat <= shown {
-                    framings = [Story.Framing.Cue(at: timed.lifetime.lowerBound - origin, framing: opening)]
-                } else {
-                    cut = true
-                }
-            }
-            for (line, heard) in zip(timed.content.beat.scene.lines, timed.content.lines.layers) {
-                let at = heard.lifetime.lowerBound - origin
-                if let turn = line.turn {
-                    turns.append(Story.Moment.Turn(turn, at: at))
-                }
-                if !cut, let framing = line.framing {
-                    framings.append(Story.Framing.Cue(at: line.at == nil ? at - Story.Moment.anticipation : at, framing: framing, span: line.span))
-                }
-            }
-        }
-        var stage = stage(index, at: age)
-        stage.entry = first > 0 ? way(after: first - 1) : .drains
-        stage.exit = way(after: last)
-        return Story.Moment(stage: stage, turns: turns, framings: framings, card: layers[Int(bitPattern: index)].content.card)
-    }
-
-    func way(after position: Int) -> Story.Transition.Way {
-        let beat = beats.layers[position].content.beat
-        return beat.way ?? beat.scene.way
-    }
-
-    func points(_ index: Ordinal, over points: Story.Transition.Gather.Points) -> Story.Transition.Gather.Points {
-        let layers = beats.layers
-        let range = passage(of: index)
-        let first = Int(bitPattern: range.lowerBound)
-        let last = Int(bitPattern: range.upperBound)
-        var points = points
-        if first > 0, let coming = layers[first - 1].content.beat.scene.leaving { points.coming = coming }
-        if let leaving = layers[last].content.beat.scene.leaving { points.leaving = leaving }
-        return points
-    }
-
-    func before(_ index: Ordinal, at rate: Rate) -> (scene: Story.Scene, moment: Story.Moment)? {
-        let position = Int(bitPattern: index)
-        guard position > 0, !beats.layers[position].content.beat.continues, way(after: position - 1) == .washes else { return nil }
-        let previous = Ordinal(UInt(position - 1))
-        guard let age = last(previous, at: rate) else { return nil }
-        return (beats.layers[position - 1].content.beat.scene, moment(previous, at: age))
+    public func moment(_ index: Ordinal, at age: Rational?) -> Story.Moment? {
+        passage(at: index)?.moment(at: age)
     }
 }
 
 extension Story.Schedule where Scene == Story.Scene {
-    func subtitled(_ index: Ordinal, _ subtitle: Titling.Subtitle, at clock: Rational) -> Titling.Subtitle.Moment {
-        let timed = self[index]
-        let start = timed.lifetime.lowerBound
-        let lines = timed.content.lines.layers.map { ($0.lifetime.lowerBound - start)..<($0.lifetime.upperBound - start) }
-        let rests = timed.content.beat.rests
-        let times = Story.Stage.cues(lines)
-        let position = Int(bitPattern: index)
-        let ends = position == beats.layers.indices.last || !beats.layers[position + 1].content.beat.continues
-        let exit: Story.Transition.Way = ends ? way(after: position) : .drains
-        let ink = rests ? 1 : Story.Stage(clock: .at(clock), length: timed.lifetime.upperBound - start, exit: exit).words
-        return Titling.Subtitle.Moment(
-            subtitle.words.map { word in
-                guard times.indices.contains(word.line) else { return 0 }
-                let from = times[word.line].from + 0.035 * Rational(word.index)
-                let entering = Story.evaluated(Easing<Double>.settle, at: clock, from: from, over: 0.4)
-                let leaving = times[word.line].until.map { Story.evaluated(Easing<Double>.depart, at: clock, from: $0 - 0.22, over: 0.2) } ?? 0
-                return entering * (1 - leaving) * ink
-            }
-        )
-    }
 
     public func cut(
         _ format: Motion.Format,
@@ -135,55 +59,58 @@ extension Story.Schedule where Scene == Story.Scene {
         at place: Picture.Plane.Point<2>
     ) -> Film::Film.Cut<Swift.String> {
         let rate = format.rate
-        let parts = beats.layers.indices.map { position in
-            let index = Ordinal(UInt(position))
-            let timed = beats.layers[position]
+        let parts = beats.layers.indices.compactMap { Passage(beats.layers, at: $0) }.map { passage in
+            let index = Ordinal(UInt(clamping: passage.position))
+            let timed = passage.shown
             return Timeline.Layer(
                 Film::Film.Cut<Swift.String>.Drawing(keeping: timed.content.beat.name) { () throws(Typesetting.Error) in
-                    let subtitle = try Titling.Subtitle(timed.content.lines.layers.map(\.content.words), at: place, style: style)
-                    let scene = timed.content.beat.scene
-                    let before = self.before(index, at: rate)
-                    var said: (lines: Titling.Subtitle, moment: Titling.Subtitle.Moment)?
-                    if before != nil, let age = self.last(Ordinal(UInt(position - 1)), at: rate) {
-                        let lines = try Titling.Subtitle(beats.layers[position - 1].content.lines.layers.map(\.content.words), at: place, style: style)
-                        said = (lines, self.subtitled(Ordinal(UInt(position - 1)), lines, at: age))
+                    func subtitles(_ passage: Passage) throws(Typesetting.Error) -> Titling.Subtitle {
+                        try Titling.Subtitle(passage.shown.content.lines.layers.map(\.content.words), at: place, style: style)
                     }
-                    let leaving = said
+                    let subtitle = try subtitles(passage)
+                    let scene = timed.content.beat.scene
+                    let last = try passage.before(at: rate).map { before throws(Typesetting.Error) in
+                        let lines = try subtitles(before.passage)
+                        return (
+                            scene: before.passage.shown.content.beat.scene,
+                            passage: before.passage,
+                            moment: before.passage.moment(at: before.age),
+                            lines: lines,
+                            said: before.passage.subtitled(lines, at: before.age)
+                        )
+                    }
                     return { frame, kept throws(Typesetting.Error) in
                         let age = rate.start(of: Integer(Int(bitPattern: frame.position)))
-                        let lines = self.subtitled(index, subtitle, at: age)
+                        let lines = passage.subtitled(subtitle, at: age)
                         let over = Picture(subtitle, at: lines).elements
-                        let moment = self.moment(index, at: age)
+                        let moment = passage.moment(at: age)
                         @Dependency(\.gather) var gather
                         let given = gather
-                        let picture = withDependencies {
-                            $0.font = face
-                            $0.gather = self.points(index, over: given)
-                        } operation: {
-                            Result { () throws(Typesetting.Error) -> Picture in
-                                guard let before, let progress = Story.Transition.Wash.progress(at: age) else {
+                        return try Story.drawn(
+                            with: {
+                                $0.font = face
+                                $0.gather = passage.points(over: given)
+                            },
+                            drawing: { () throws(Typesetting.Error) in
+                                guard let last, let progress = Story.Transition.Wash.progress(at: age) else {
                                     return try scene.picture(moment, format, over, kept)
                                 }
                                 let next = try scene.picture(moment, format, [], kept)
-                                let last = kept.value { Story.Transition.Wash.Last() }
-                                let under = try last.picture(before: index) { kept throws(Typesetting.Error) in
-                                    try withDependencies {
-                                        $0.gather = self.points(Ordinal(UInt(position - 1)), over: given)
-                                    } operation: {
-                                        Result { () throws(Typesetting.Error) -> Picture in try before.scene.picture(before.moment, format, [], kept) }
-                                    }.get()
+                                let held = kept.value { Story.Transition.Wash.Last() }
+                                let under = try held.picture(before: index) { kept throws(Typesetting.Error) in
+                                    try Story.drawn(
+                                        with: { $0.gather = last.passage.points(over: given) },
+                                        drawing: { () throws(Typesetting.Error) in try last.scene.picture(last.moment, format, [], kept) }
+                                    )
                                 }
                                 var coming = lines
                                 coming.band = Swift.max(Story.Transition.Wash.settled(progress), Swift.min(1, lines.words.max() ?? 0))
                                 let left = Story.Transition.Wash.left(progress)
-                                let going: [Picture.Element] =
-                                    leaving.map { said in
-                                        Picture(said.lines, at: Titling.Subtitle.Moment(said.moment.words.map { $0 * left }, band: said.moment.band * left)).elements
-                                    } ?? []
+                                let said = Titling.Subtitle.Moment(last.said.words.map { $0 * left }, band: last.said.band * left)
+                                let going = Picture(last.lines, at: said).elements
                                 return Story.Transition.Wash.picture(of: next, over: under, at: progress, on: format, words: Picture(subtitle, at: coming).elements, leaving: going)
                             }
-                        }
-                        return try picture.get()
+                        )
                     }
                 },
                 over: timed.lifetime
@@ -196,11 +123,10 @@ extension Story.Schedule where Scene == Story.Scene {
 extension Story.Schedule where Scene == Story.Scene {
 
     public func events(in name: Swift.String) -> [Story.Event] {
-        guard let index = index(of: name) else { return [] }
-        let layers = beats.layers
-        let timed = layers[Int(bitPattern: index)]
-        let origin = layers[Int(bitPattern: passage(of: index).lowerBound)].lifetime.lowerBound
-        return timed.content.beat.scene.events(moment(index, at: nil).stage)
+        guard let passage = index(of: name).flatMap({ passage(at: $0) }) else { return [] }
+        let timed = passage.shown
+        let origin = passage.origin
+        return timed.content.beat.scene.events(passage.moment(at: nil).stage)
             .map { event in
                 var event = event
                 event.at += origin
@@ -215,10 +141,8 @@ extension Story.Schedule where Scene == Story.Scene {
     }
 
     public func turned(by way: Story.Transition.Way) -> [Rational] {
-        let layers = beats.layers
-        return layers.indices.dropFirst().compactMap { position in
-            guard !layers[position].content.beat.continues, self.way(after: position - 1) == way else { return nil }
-            return layers[position].lifetime.lowerBound
+        zip(beats.layers, beats.layers.dropFirst()).compactMap { coming, beat in
+            !beat.content.beat.continues && coming.content.beat.leaves == way ? beat.lifetime.lowerBound : nil
         }
     }
 }

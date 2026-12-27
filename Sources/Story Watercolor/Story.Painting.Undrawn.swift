@@ -25,11 +25,7 @@
         public func making(over: [Picture.Element]) -> Picture.Making {
             let making = base.making(over: over)
             return Picture.Making { kept throws(Typesetting.Error) in
-                try withDependencies {
-                    $0.setDown = true
-                } operation: {
-                    Result { () throws(Typesetting.Error) -> Picture in try making.picture(kept) }
-                }.get()
+                try Story.drawn(with: { $0.setDown = true }, drawing: { () throws(Typesetting.Error) in try making.picture(kept) })
             }
         }
     }

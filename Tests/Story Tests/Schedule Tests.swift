@@ -4,6 +4,7 @@ import Ordinal
 import Rational
 import Story
 import Testing
+import Timeline
 import Transcript
 
 @Suite
@@ -22,7 +23,7 @@ struct `Schedule Tests` {
         ]
     )
 
-    static func s(_ seconds: Double) -> Rational { Story.instant(seconds) }
+    static func s(_ seconds: Double) -> Rational { Rational(floatLiteral: seconds) }
 
     static let voice = Story.Voice<Swift.String>([
         "one": [s(0.5)..<s(1.6), s(1.62)..<s(3.0), s(4.1)..<s(4.6)],
@@ -109,14 +110,15 @@ struct `Schedule Tests` {
     }
 
     @Test
-    func `continued beats are one passage and its stage counts from the first`() {
+    func `continued beats are one passage and its stage counts from the first`() throws {
         let schedule = Self.schedule
         #expect(schedule.passage(of: 2) == 1...2)
-        let stage = schedule.stage(2, at: .zero)
+        let stage = try #require(schedule.stage(2, at: .zero))
         #expect(stage.clock.instant == schedule.beats.layers[1].duration)
         #expect(stage.starts.count == 2)
-        #expect(schedule.stage(3, at: 1).length == nil)
-        #expect(schedule.stage(0, at: nil).clock == .still)
+        let rested = try #require(schedule.stage(3, at: 1))
+        #expect(rested.length == nil)
+        #expect(schedule.stage(0, at: nil)?.clock == .still)
     }
 
     @Test
@@ -127,13 +129,13 @@ struct `Schedule Tests` {
             beats: [beats[0].leaving(by: .washes), beats[1].leaving(by: .drains), beats[2].leaving(by: .holds), beats[3]]
         )
         let schedule = Story.Schedule(script, words: Self.words, voice: Self.voice)
-        #expect(schedule.stage(0, at: .zero).entry == .drains)
-        #expect(schedule.stage(0, at: .zero).exit == .washes)
-        #expect(schedule.stage(1, at: .zero).entry == .washes)
-        #expect(schedule.stage(1, at: .zero).exit == .holds)
-        #expect(schedule.stage(2, at: .zero).entry == .washes)
-        #expect(schedule.stage(3, at: .zero).entry == .holds)
-        #expect(Self.schedule.stage(1, at: .zero).entry == .drains && Self.schedule.stage(1, at: .zero).exit == .drains)
+        #expect(schedule.stage(0, at: .zero)?.entry == .drains)
+        #expect(schedule.stage(0, at: .zero)?.exit == .washes)
+        #expect(schedule.stage(1, at: .zero)?.entry == .washes)
+        #expect(schedule.stage(1, at: .zero)?.exit == .holds)
+        #expect(schedule.stage(2, at: .zero)?.entry == .washes)
+        #expect(schedule.stage(3, at: .zero)?.entry == .holds)
+        #expect(Self.schedule.stage(1, at: .zero)?.entry == .drains && Self.schedule.stage(1, at: .zero)?.exit == .drains)
     }
 
     @Test
@@ -151,6 +153,13 @@ struct `Schedule Tests` {
         for (a, b) in zip(pieces, pieces.dropFirst()) {
             #expect(a.at + (a.take.upperBound - a.take.lowerBound) <= b.at)
         }
+    }
+
+    @Test
+    func `an instant before the first line is as long before where that line is laid`() throws {
+        let schedule = Self.schedule
+        let first = try #require(schedule.voice().first)
+        #expect(schedule.instant(read: first.take.lowerBound - 2) == first.at - 2)
     }
 
     @Test
@@ -172,5 +181,8 @@ struct `Schedule Tests` {
         #expect(first.upperBound <= second.lowerBound)
         #expect(schedule.said("two", line: Ordinal(2)) == nil)
         #expect(schedule.said("none", line: Ordinal(0)) == nil)
+        let later = Story.Schedule<Int, Theme>(beats: Timeline.Stack([schedule.beats.layers[2]]), tempo: schedule.tempo)
+        #expect(later.said("two", line: Ordinal(0)) == nil)
+        #expect(later.said("two", line: Ordinal(1)) == second)
     }
 }

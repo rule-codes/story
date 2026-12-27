@@ -88,7 +88,7 @@
             Self.record("Story.Voice.init(estimating:)", expected: 82) {
                 Benchmark.consume(Story.Voice<Int>(estimating: script))
             }
-            Self.record("Story.instant(_:)", expected: 38) { Benchmark.consume(Story.instant(1.5)) }
+            Self.record("Story.instant(_:)", expected: 38) { Benchmark.consume(Result { () throws(Rational.Error) in try Story.instant(1.5) }) }
         }
     }
 #endif

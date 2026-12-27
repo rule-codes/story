@@ -26,4 +26,9 @@ struct `Story.Line.Builder Tests` {
         #expect(Self.turns(wide: true) == [walks, walks, walks, walks])
         #expect(Self.turns(wide: false) == [nil, walks, walks])
     }
+
+    @Test
+    func `a loop that never runs gives nothing`() {
+        #expect(Story.Line<Int>.Builder.buildArray([]).isEmpty)
+    }
 }

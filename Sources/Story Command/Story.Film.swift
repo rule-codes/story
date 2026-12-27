@@ -46,20 +46,9 @@
                 try Story.Command.path(Swift.String(text))
             }
             let read = try heard.flatMap { heard throws(Story.Command.Error) in try recorded(heard, words: words) }
-            @Sendable func take(_ voice: Path) throws(Story.Command.Error) -> Signal<Float> {
-                #if canImport(AVFoundation)
-                    do {
-                        return try Signal<Float>(decoding: voice, rate: try Rate(48000))
-                    } catch {
-                        throw .sound(error)
-                    }
-                #else
-                    throw .decoding(voice)
-                #endif
-            }
             @Sendable func told(_ caching: Story.Command.Caching) throws(Story.Command.Error) -> Story.Command.Told<Theme> {
                 guard let voice else { throw .setting("voice") }
-                return Story.Command.Told(schedule: schedule, read: read, voice: try take(voice), tracks: tracks, caching: caching)
+                return Story.Command.Told(schedule: schedule, read: read, voice: try Story.Command.take(voice), tracks: tracks, caching: caching)
             }
             film.sound = { cached async throws(Film::Film.Failure) in
                 do throws(Story.Command.Error) {
@@ -116,42 +105,39 @@
             sound: Sounding? = nil,
             hearing: Story.Command.Hearing? = nil
         ) async -> Never {
-            var arguments = Array(CommandLine.arguments.dropFirst())
-            if let flag = arguments.firstIndex(of: "--act"), flag + 1 < arguments.count,
-                let beats = screenplay.beats(ofAct: arguments[flag + 1])
-            {
-                arguments[flag] = "--part"
-                arguments[flag + 1] = screenplay.beats[beats].map(\.name).joined(separator: ",")
-            }
-            await Film::Film.Command.main(arguments: arguments) { request async throws(Story.Command.Error) in
-                if let hearing { try await heard(request, by: hearing) }
+            await Film::Film.Command.main(arguments: parts(of: Array(CommandLine.arguments.dropFirst()))) { request async throws(Story.Command.Error) in
+                if let hearing, let said = try await heard(request, by: hearing) { print(said) }
                 return try command(request, over: ground, face: face, subtitles: subtitles, sound: sound, hearing: hearing)
             }
         }
 
-        public func heard(_ request: Film::Film.Command.Request, by hearing: Story.Command.Hearing) async throws(Story.Command.Error) {
-            guard let file = request.value("heard"), let take = request.value("voice") else { return }
+        package func parts(of arguments: [Swift.String]) -> [Swift.String] {
+            guard let flag = arguments.firstIndex(of: "--act"), let name = arguments.dropFirst(flag).dropFirst().first,
+                let act = screenplay.acts.first(where: { $0.name == name })
+            else { return arguments }
+            return arguments.prefix(flag) + ["--part", act.beats.map(\.name).joined(separator: ",")] + arguments.dropFirst(flag).dropFirst(2)
+        }
+
+        @discardableResult
+        public func heard(_ request: Film::Film.Command.Request, by hearing: Story.Command.Hearing) async throws(Story.Command.Error) -> Swift.String? {
+            guard let file = request.value("heard"), let take = request.value("voice") else { return nil }
             let path = try Story.Command.path(file)
-            guard !File(path).stat.exists else { return }
+            guard !File(path).stat.exists else { return nil }
             let language = try words(language: request.value("language")).language
             let voice = try Story.Command.path(take)
-            #if canImport(AVFoundation)
-                let sound: Signal<Float>
-                do {
-                    sound = try Signal<Float>(decoding: voice, rate: try Rate(48000))
-                } catch {
-                    throw .hearing(error)
-                }
-                let transcript = try await hearing.heard(sound, language)
-                do throws(File.System.Write.Atomic.Error) {
-                    try File(path).write.atomic(Transcript.Heard(transcript).json.span)
-                } catch {
-                    throw .write(error)
-                }
-                print("heard \(transcript.words.count) words of \(take) into \(file)")
-            #else
-                throw .decoding(voice)
-            #endif
+            let sound: Signal<Float>
+            do throws(Story.Command.Error) {
+                sound = try Story.Command.take(voice)
+            } catch {
+                throw .hearing(error.reason)
+            }
+            let transcript = try await hearing.heard(sound, language)
+            do throws(File.System.Write.Atomic.Error) {
+                try File(path).write.atomic(Transcript.Heard(transcript).json.span)
+            } catch {
+                throw .write(error)
+            }
+            return "heard \(transcript.words.count) words of \(take) into \(file)"
         }
     }
 

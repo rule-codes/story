@@ -4,6 +4,7 @@ public import Motion_Reel
 public import Ordinal
 public import Rate
 public import Rational
+import Standard_Library_Extensions
 public import Tempo
 public import Timeline
 
@@ -29,12 +30,12 @@ extension Story.Schedule {
 
     public var length: Rational { beats.span?.upperBound ?? .zero }
 
-    public subscript(index: Ordinal) -> Timeline.Layer<Timed> {
-        beats.layers[Int(bitPattern: index)]
+    public subscript(index: Ordinal) -> Timeline.Layer<Timed>? {
+        passage(at: index)?.shown
     }
 
     public func index(of name: Swift.String) -> Ordinal? {
-        beats.layers.firstIndex { $0.content.beat.name == name }.map { Ordinal(UInt($0)) }
+        beats.layers.firstIndex { $0.content.beat.name == name }.map { Ordinal(UInt(clamping: $0)) }
     }
 
     public init(
@@ -49,32 +50,31 @@ extension Story.Schedule {
         for beat in script.beats {
             let all = words.lines(beat.words)
             let spans = voice.lines[beat.words] ?? []
-            let chosen = beat.lines ?? all.indices
             var lines: [Timeline.Layer<Line>] = []
             var card: [[Swift.String]] = []
             var cursor = start + Self.lead
             var previous: Range<Rational>?
             var offset: Rational = .zero
-            for index in chosen where all.indices.contains(index) {
-                guard index < spans.count, let take = spans[index] else {
-                    card.append(all[index])
+            for (index, words) in all.enumerated() where beat.lines?.contains(index) ?? true {
+                guard let span = spans.element(at: index), let take = span else {
+                    card.append(words)
                     continue
                 }
-                let line = Line(take: take, words: all[index])
+                let line = Line(take: take, words: words)
                 if let held = previous, take.lowerBound - held.upperBound < Self.joined {
-                    lines.append(Timeline.Layer(line, over: (take.lowerBound + offset)..<(take.upperBound + offset)))
+                    lines.append(Timeline.Layer(line, over: Story.Spans.from(take.lowerBound + offset, to: take.upperBound + offset)))
                 } else {
                     let landed = lines.isEmpty ? landing(after: cursor) : tempo.landing(from: cursor)
                     offset = landed - take.lowerBound
-                    lines.append(Timeline.Layer(line, over: landed..<(take.upperBound + offset)))
+                    lines.append(Timeline.Layer(line, over: Story.Spans.from(landed, to: take.upperBound + offset)))
                 }
                 cursor = take.upperBound + offset + Self.gap
                 previous = take
             }
             let spoken = lines.last?.lifetime.upperBound ?? start + tempo.bar
-            let end = landing(after: spoken + Self.tail) + beat.hold * tempo.bar
-            timed.append(Timeline.Layer(Timed(beat: beat, lines: Timeline.Stack(lines), card: card), over: start..<end))
-            start = end
+            let lifetime = Story.Spans.from(start, to: Swift.max(spoken, landing(after: spoken + Self.tail) + beat.hold * tempo.bar))
+            timed.append(Timeline.Layer(Timed(beat: beat, lines: Timeline.Stack(lines), card: card), over: lifetime))
+            start = lifetime.upperBound
         }
         self.init(beats: Timeline.Stack(timed), tempo: tempo)
     }
@@ -85,14 +85,15 @@ extension Story.Schedule {
         lines: [[Range<Rational>]],
         end: Rational
     ) {
-        let beats = script.beats
-        let timed = beats.indices.map { index in
-            let start = index < starts.count ? starts[index] : end
-            let next = index + 1 < starts.count ? starts[index + 1] : end
-            let heard = index < lines.count ? lines[index] : []
+        var starts = starts[...]
+        var lines = lines[...]
+        let timed = script.beats.map { beat in
+            let start = starts.popFirst() ?? end
+            let next = starts.first ?? end
+            let heard = lines.popFirst() ?? []
             return Timeline.Layer(
-                Timed(beat: beats[index], lines: Timeline.Stack(heard.map { Timeline.Layer(Line(take: nil, words: []), over: $0) }), card: []),
-                over: start..<Swift.max(start, next)
+                Timed(beat: beat, lines: Timeline.Stack(heard.map { Timeline.Layer(Line(take: nil, words: []), over: $0) }), card: []),
+                over: Story.Spans.from(start, to: next)
             )
         }
         self.init(beats: Timeline.Stack(timed), tempo: script.tempo)
@@ -109,71 +110,47 @@ extension Story.Schedule {
     }
 
     public func voice() -> [Utterance] {
-        let before = Story.fraction(2, 25)
-        let after = Story.fraction(1, 4)
-        let least = Story.fraction(1, 10)
+        let before = Story.Spans.before
+        let after = Story.Spans.after
+        let least = Story.Spans.least
         let lines = beats.layers.flatMap { timed in
             timed.content.lines.layers.compactMap { line in
                 line.content.take.map { Utterance(take: $0, at: line.lifetime.lowerBound) }
             }
         }
-        return lines.indices.map { index in
-            let take = lines[index].take
-            let from = take.lowerBound - before
-            var until = take.upperBound + after
-            if index + 1 < lines.count, lines[index + 1].take.lowerBound > take.lowerBound {
-                until = Swift.min(until, lines[index + 1].take.lowerBound - before)
+        var following = lines[...]
+        return lines.map { line in
+            following = following.dropFirst()
+            let from = line.take.lowerBound - before
+            var until = line.take.upperBound + after
+            if let next = following.first, next.take.lowerBound > line.take.lowerBound {
+                until = Swift.min(until, next.take.lowerBound - before)
             }
-            return Utterance(take: from..<Swift.max(from + least, until), at: lines[index].at - before)
+            return Utterance(take: Story.Spans.from(from, to: Swift.max(from + least, until)), at: line.at - before)
         }
     }
 
-    public func passage(of index: Ordinal) -> ClosedRange<Ordinal> {
-        let layers = beats.layers
-        var first = Int(bitPattern: index)
-        while first > 0, layers[first].content.beat.continues {
-            first -= 1
-        }
-        var last = Int(bitPattern: index)
-        while last + 1 < layers.count, layers[last + 1].content.beat.continues {
-            last += 1
-        }
-        return Ordinal(UInt(first))...Ordinal(UInt(last))
+    public func passage(of index: Ordinal) -> ClosedRange<Ordinal>? {
+        passage(at: index)?.range
     }
 
-    public func stage(_ index: Ordinal, at age: Rational?) -> Story.Stage {
-        let layers = beats.layers
-        let range = passage(of: index)
-        let first = Int(bitPattern: range.lowerBound)
-        let last = Int(bitPattern: range.upperBound)
-        let origin = layers[first].lifetime.lowerBound
-        return Story.Stage(
-            clock: age.map { .at(layers[Int(bitPattern: index)].lifetime.lowerBound + $0 - origin) } ?? .still,
-            length: layers[last].content.beat.rests ? nil : layers[last].lifetime.upperBound - origin,
-            lines: (first...last).flatMap { beat in
-                layers[beat].content.lines.layers.map { ($0.lifetime.lowerBound - origin)..<($0.lifetime.upperBound - origin) }
-            },
-            starts: (first...last).map { layers[$0].lifetime.lowerBound - origin },
-            entry: first > 0 ? layers[first - 1].content.beat.way ?? .drains : .drains,
-            exit: layers[last].content.beat.way ?? .drains
-        )
+    public func stage(_ index: Ordinal, at age: Rational?) -> Story.Stage? {
+        passage(at: index)?.stage(at: age)
     }
 
     public func last(_ index: Ordinal, at rate: Rate) -> Rational? {
-        let life = self[index].lifetime
-        let frames = (rate.index(at: life.upperBound) - rate.index(at: life.lowerBound)).exactly(Int.self) ?? 0
-        return frames > 0 ? rate.start(of: Integer(frames - 1)) : nil
+        passage(at: index)?.last(at: rate)
     }
 
     public func proofs(rate: Rate, every step: Cardinal = 18) -> [Swift.String: Motion.Reel<Swift.String>.Proof] {
         var proofs: [Swift.String: Motion.Reel<Swift.String>.Proof] = [:]
         for timed in beats.snapped(to: rate).layers {
             let frames = rate.index(at: timed.lifetime.upperBound) - rate.index(at: timed.lifetime.lowerBound)
-            let count = Swift.max(frames.exactly(Int.self) ?? 0, 0)
+            let count = 0..<frames.clamped(UInt.self)
             proofs[timed.content.beat.name] = Motion.Reel<Swift.String>.Proof(
                 sheets: [
-                    .init("beat", frames: stride(from: 0, to: count, by: Swift.max(1, Int(bitPattern: step))).map { Ordinal(UInt($0)) }, columns: 5),
-                    .init("first", frames: (0..<Swift.min(30, count)).map { Ordinal(UInt($0)) }, columns: 6),
+                    .init("beat", frames: stride(from: 0, to: count.upperBound, by: Swift.max(1, Int(exactly: step) ?? .max)).map { Ordinal($0) }, columns: 5),
+                    .init("first", frames: count.prefix(30).map { Ordinal($0) }, columns: 6),
                 ]
             )
         }
@@ -183,11 +160,11 @@ extension Story.Schedule {
 
 extension Story.Schedule {
     public func said(_ key: Swift.String, line: Ordinal) -> Range<Rational>? {
-        let position = Int(bitPattern: line)
+        guard let position = Int(exactly: line) else { return nil }
         for timed in beats.layers where timed.content.beat.words == key {
-            let lines = timed.content.lines.layers
-            let index = position - (timed.content.beat.lines?.lowerBound ?? 0)
-            if lines.indices.contains(index) { return lines[index].lifetime }
+            let first = Swift.max(0, timed.content.beat.lines?.lowerBound ?? 0)
+            guard position >= first else { continue }
+            if let line = timed.content.lines.layers.dropFirst(Swift.max(0, position - first)).first { return line.lifetime }
         }
         return nil
     }

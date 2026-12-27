@@ -30,10 +30,11 @@ extension Story.Screenplay {
     }
 
     public func beats(ofAct name: Swift.String) -> Range<Int>? {
-        var start = 0
+        var rest = 0..<Int.max
         for act in acts {
-            if act.name == name { return start..<(start + act.beats.count) }
-            start += act.beats.count
+            let own = rest.prefix(act.beats.count)
+            if act.name == name { return own }
+            rest = rest.dropFirst(own.count)
         }
         return nil
     }

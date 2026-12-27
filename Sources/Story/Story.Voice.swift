@@ -27,48 +27,36 @@ extension Story.Voice {
         }
         let alignment = Transcript.Alignment(Transcript.Script(text), to: transcript)
         var spans: [Int: [Int: Range<Rational>]] = [:]
-        var count = 0
         for word in alignment.words {
             guard let heard = word.heard else { continue }
             let paragraph = Int(bitPattern: word.script.paragraph)
             let line = Int(bitPattern: word.script.line)
             let span = heard.span
-            let held = spans[paragraph]?[line]
-            if held == nil { count += 1 }
             spans[paragraph, default: [:]][line] =
-                held.map { Swift.min($0.lowerBound, span.lowerBound)..<Swift.max($0.upperBound, span.upperBound) } ?? span
+                spans[paragraph]?[line].map { Story.Spans.from(Swift.min($0.lowerBound, span.lowerBound), to: Swift.max($0.upperBound, span.upperBound)) } ?? span
         }
-        var starts: [(start: Rational, reach: Rational?)] = []
-        starts.reserveCapacity(count)
-        for held in spans.values {
-            for span in held.values { starts.append((span.lowerBound, nil)) }
-        }
-        starts.sort { $0.start < $1.start }
-        var distinct = 0
-        for index in starts.indices where distinct == 0 || starts[distinct - 1].start != starts[index].start {
-            starts[distinct] = starts[index]
-            distinct += 1
-        }
-        starts.removeLast(starts.count - distinct)
-        func following(_ time: Rational) -> Int {
-            var (low, high) = (0, starts.count)
-            while low < high {
-                let middle = (low + high) / 2
-                if starts[middle].start <= time { low = middle + 1 } else { high = middle }
-            }
-            return low
-        }
-        for word in transcript.words {
-            let index = following(word.span.lowerBound) - 1
-            guard index >= 0 else { continue }
-            starts[index].reach = Swift.max(starts[index].reach ?? word.span.upperBound, word.span.upperBound)
-        }
+        var entries: [(paragraph: Int, line: Int, span: Range<Rational>)] = []
+        entries.reserveCapacity(alignment.words.count)
         for (paragraph, held) in spans {
-            for (line, span) in held {
-                let index = following(span.lowerBound)
-                let heard = Swift.max(span.upperBound, starts[index - 1].reach ?? span.upperBound)
-                let end = index < starts.count ? Swift.max(span.upperBound, Swift.min(heard, starts[index].start)) : heard
-                spans[paragraph]?[line] = span.lowerBound..<end
+            for (line, span) in held { entries.append((paragraph, line, span)) }
+        }
+        entries.sort { $0.span.lowerBound < $1.span.lowerBound }
+        var rest = entries[...]
+        let ordered = transcript.words.sorted { $0.span.lowerBound < $1.span.lowerBound }
+        var words = ordered[...]
+        while let first = rest.first {
+            let start = first.span.lowerBound
+            let together = rest.prefix { $0.span.lowerBound == start }
+            rest = rest.dropFirst(together.count)
+            let next = rest.first?.span.lowerBound
+            var reach = start
+            while let word = words.first, next.map({ word.span.lowerBound < $0 }) ?? true {
+                if word.span.lowerBound >= start { reach = Swift.max(reach, word.span.upperBound) }
+                words = words.dropFirst()
+            }
+            let until = next.map { Swift.min(reach, $0) } ?? reach
+            for (paragraph, line, span) in together {
+                spans[paragraph]?[line] = Story.Spans.from(span.lowerBound, to: Swift.max(span.upperBound, until))
             }
         }
         var lines: [Key: [Range<Rational>?]] = [:]
@@ -88,7 +76,7 @@ extension Story.Voice {
         var lines: [Key: [Range<Rational>?]] = [:]
         for entry in script {
             lines[entry.key] = entry.lines.map { line in
-                let span = at..<(at + Self.pace * Rational(Swift.max(1, line.count)))
+                let span = Story.Spans.from(at, to: at + Self.pace * Rational(Swift.max(1, line.count)))
                 at = span.upperBound + Self.pause
                 return span
             }

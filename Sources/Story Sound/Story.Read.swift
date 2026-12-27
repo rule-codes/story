@@ -21,7 +21,7 @@
                     gain: .unity
                 )
             }
-            let count = Cardinal(UInt(Swift.max(0, take.rate.nearest(to: length).exactly(Int.self) ?? 0)))
+            let count = Cardinal(take.rate.nearest(to: length).clamped(UInt.self))
             return try Signal<Float>.laid(cues, of: [0: take], rate: take.rate, count: count)
         }
     }

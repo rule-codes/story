@@ -38,4 +38,9 @@ struct `Story.Beat.Builder Tests` {
         #expect(plain.saying(1..<3).lines == 1..<3 && plain.lines == nil)
         #expect(plain.mood(.quiet).words == plain.words)
     }
+
+    @Test
+    func `a loop that never runs gives nothing`() {
+        #expect(Story.Beat<Int, Int>.Builder.buildArray([]).isEmpty)
+    }
 }

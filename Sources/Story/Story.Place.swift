@@ -31,15 +31,16 @@ extension Story.Place {
 extension Story.Place {
 
     public func making(_ moment: Story.Moment, on format: Motion.Format, over: [Picture.Element] = []) -> Picture.Making {
-        Picture.Making { [self] kept throws(Typesetting.Error) in
-            let made = withDependencies {
-                $0.moment = moment
-                $0.stage = moment.stage
-                $0.format = format
-            } operation: {
-                Result { () throws(Typesetting.Error) -> Picture in try self.making(over: over).picture(kept) }
-            }
-            return try made.get()
+        let place = self
+        return Picture.Making { kept throws(Typesetting.Error) in
+            try Story.drawn(
+                with: {
+                    $0.moment = moment
+                    $0.stage = moment.stage
+                    $0.format = format
+                },
+                drawing: { () throws(Typesetting.Error) in try place.making(over: over).picture(kept) }
+            )
         }
     }
 

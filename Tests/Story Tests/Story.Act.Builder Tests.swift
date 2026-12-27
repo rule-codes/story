@@ -30,4 +30,9 @@ struct `Story.Act.Builder Tests` {
         #expect(Self.names(wide: true) == ["opening", "first", "a", "b"])
         #expect(Self.names(wide: false) == ["second", "a", "b"])
     }
+
+    @Test
+    func `a loop that never runs gives nothing`() {
+        #expect(Story.Act<Int, Int>.Builder.buildArray([]).isEmpty)
+    }
 }

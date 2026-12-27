@@ -131,6 +131,180 @@
             #expect(layer.staying().stays && !layer.stays)
         }
 
+        struct Layered: Story.Painting.Place {
+            enum Turn: Hashable, Sendable {}
+
+            var stays = true
+            var drawn = true
+            var wets: Rational?
+
+            var body: Story.Painting.Scene {
+                let layer = drawn ? Story.Painting.Layer(depth: 1) { Dot(x: 500) } : Story.Painting.Layer(depth: 1) { Dot(x: 500).undrawn() }
+                let washed = wets.map { layer.wet([Watercolor.Wet.Drop(Picture.Plane.Point<2>([500, 500]), rx: 80, ry: 80, start: $0, span: 1)]) } ?? layer
+                stays ? washed.staying() : washed
+            }
+        }
+
+        struct Timed: Story.Painting.Place {
+            enum Turn: Hashable, Sendable {}
+
+            struct Plane: Watercolor.Painting {
+                @Dependency(\.stage) var stage
+                @Dependency(\.camera) var camera
+
+                func paint(on sheet: inout Watercolor.Sheet) {
+                    sheet.timed(stage, camera, depth: 1) { Dot(x: 500).paint(on: &$0) }
+                }
+            }
+
+            var body: Story.Painting.Scene { Plane() }
+        }
+
+        @Test
+        func `a layer that stays is already there where the passage before held it, and whole while the rest fades`() throws {
+            let opening = Story.Stage(clock: .at(0.05), length: 10, entry: .holds)
+            #expect(try Self.picture(Layered(), stage: opening) == Self.picture(Layered(drawn: false), stage: opening))
+            let blank = Story.Stage(clock: .at(0.05), length: 10)
+            #expect(try Self.picture(Layered(), stage: blank) != Self.picture(Layered(drawn: false), stage: blank))
+            let held = Story.Stage(clock: .at(0.2), length: 10, entry: .holds)
+            let drained = Story.Stage(clock: .at(0.2), length: 10)
+            #expect(try Self.picture(Layered(wets: 0.7), stage: held) == Self.picture(Layered(wets: 0.65), stage: held))
+            #expect(try Self.picture(Layered(wets: 0.7), stage: drained) != Self.picture(Layered(wets: 0.65), stage: drained))
+            let leaving = Story.Stage(clock: .at(9.9), length: 10)
+            #expect(try Self.picture(Layered(), stage: leaving) != Self.picture(Layered(stays: false), stage: leaving))
+            #expect(try Self.picture(Timed(), stage: leaving) == Self.picture(Layered(stays: false), stage: leaving))
+        }
+
+        @Test
+        func `a painting washed is the painting in its wash while the clock runs, and the bare painting in a still`() throws {
+            struct Bare: Story.Painting.Place {
+                enum Turn: Hashable, Sendable {}
+
+                var washed: Bool
+
+                var body: Story.Painting.Scene {
+                    if washed {
+                        Dot(x: 500).wet([Watercolor.Wet.Drop(Picture.Plane.Point<2>([500, 500]), rx: 80, ry: 80, start: 2.5, span: 2)])
+                    } else {
+                        Dot(x: 500)
+                    }
+                }
+            }
+            struct Empty: Story.Painting.Place {
+                enum Turn: Hashable, Sendable {}
+
+                var body: Story.Painting.Scene { Story.Painting.Scene() }
+            }
+            #expect(try Self.picture(Bare(washed: true), stage: .still) == Self.picture(Bare(washed: false), stage: .still))
+            #expect(try Self.picture(Bare(washed: true)) != Self.picture(Bare(washed: false)))
+            #expect(try Self.picture(Bare(washed: true)) != Self.picture(Empty()))
+        }
+
+        @Test
+        func `a scene that names no pen is drawn with a quicker one than a pen's own`() throws {
+            struct Drawn: Story.Painting.Place {
+                enum Turn: Hashable, Sendable {}
+
+                var pen: Watercolor.Pen?
+
+                var body: Story.Painting.Scene {
+                    let strokes = Watercolor.Group {
+                        Stroke()
+                        Stroke()
+                        Stroke()
+                    }
+                    if let pen { strokes.drawn(with: pen) } else { strokes }
+                }
+            }
+            let early = Story.Stage(clock: .at(0.1), length: 10)
+            #expect(try Self.picture(Drawn(), stage: early) == Self.picture(Drawn(pen: Watercolor.Pen(gap: 0.03)), stage: early))
+            #expect(try Self.picture(Drawn(), stage: early) != Self.picture(Drawn(pen: Watercolor.Pen()), stage: early))
+        }
+
+        struct Asker: Watercolor.Painting, Hashable {
+            enum Question: Hashable {
+                case seconds
+                case instant
+                case live
+                case eased
+                case whole
+                case told(Double)
+            }
+
+            static let questions: [Question] = [.seconds, .instant, .live, .eased, .whole]
+
+            var question: Question
+
+            static func answer(_ question: Question, _ stage: Story.Stage) -> Double {
+                switch question {
+                case .seconds, .instant: stage.clock.seconds ?? -1
+                case .live: stage.isLive ? 1 : 2
+                case .eased: stage.eased(.glide, from: 1, over: 4)
+                case .whole: stage.length.map(Story.seconds) ?? -1
+                case .told(let answer): answer
+                }
+            }
+
+            func paint(on sheet: inout Watercolor.Sheet) {
+                let answer: Double =
+                    switch question {
+                    case .seconds: sheet.stage.seconds ?? -1
+                    case .instant: sheet.stage.instant.map(Story.seconds) ?? -1
+                    case .live: sheet.stage.isLive ? 1 : 2
+                    case .eased: sheet.stage.eased(.glide, from: 1, over: 4)
+                    case .whole: sheet.stage.whole.length.map(Story.seconds) ?? -1
+                    case .told(let answer): answer
+                    }
+                sheet.line([Picture.Plane.Point<2>([100 + 10 * answer, 500]), Picture.Plane.Point<2>([100 + 10 * answer, 700])])
+            }
+        }
+
+        struct Asking: Story.Painting.Place {
+            enum Turn: Hashable, Sendable {}
+
+            var question: Asker.Question
+            var drawn: Bool
+
+            var body: Story.Painting.Scene {
+                if drawn { Asker(question: question) } else { Story.Painting.Scene(Asker(question: question)).undrawn() }
+            }
+        }
+
+        @Test(arguments: Asker.questions, [true, false])
+        func `what a painting asked its stage is what the stage is, and it is painted again where the answer is another`(question: Asker.Question, drawn: Bool) throws {
+            let stages = [Story.Stage(clock: .at(2), length: 10), Story.Stage(clock: .at(3), length: 10), Story.Stage(clock: .at(3), length: 20), Story.Stage(clock: .still, length: 20)]
+            let kept = Picture.Kept()
+            for stage in stages + stages {
+                let told = try Self.picture(Asking(question: .told(Asker.answer(question, stage)), drawn: drawn), stage: stage)
+                #expect(try Asking(question: question, drawn: drawn).making(Story.Moment(stage: stage), on: .wide).picture(kept) == told)
+            }
+        }
+
+        @Test
+        func `a scene with no shots is framed as one shot of its whole frame`() throws {
+            struct Shots: Story.Painting.Place {
+                enum Turn: Hashable, Sendable {}
+
+                var shots: [Story.Camera.Shot]
+
+                var body: Story.Painting.Scene { Watercolor.Group { Story.Painting.Layer(depth: 1) { Dot(x: 500) } }.shots(shots) }
+            }
+            func shot(_ zoom: Double) -> Shots { Shots(shots: [Story.Camera.Shot(at: 0, zoom: zoom, subject: Story.Camera.Rig(.wide).centre)]) }
+            #expect(try Self.picture(Shots(shots: [])) == Self.picture(shot(1)))
+            #expect(try Self.picture(Shots(shots: [])) != Self.picture(shot(2)))
+        }
+
+        @Test
+        func `a wash is down before a gathering passage has spread, or where one held or washed over it`() {
+            let drained = Story.Stage(clock: .at(1), length: 10)
+            #expect(drained.down(1, .page.gathering()) && !drained.down(1.1, .page.gathering()) && !drained.down(1))
+            let held = Story.Stage(clock: .at(1), length: 10, entry: .holds)
+            #expect(held.down(5, washes: .kept) && !held.down(0))
+            let washed = Story.Stage(clock: .at(1), length: 10, entry: .washes)
+            #expect(washed.down(1.2) && !washed.down(1.3))
+            #expect(!Story.Stage.still.down(0, .page.gathering()))
+        }
+
         @Test
         func `an undrawn or titled place keeps its way and events`() throws {
             let title = Story.Title([.init("A", size: 120, baseline: 540)], .fadingIn(from: 0, over: 1))
@@ -191,13 +365,14 @@
             let cut = ponds.cut(.wide, over: .white, face: `Story.Film Tests`.face, subtitles: `Story.Film Tests`.style, at: middle)
             let rate = cut.format.rate
             let frame = rate.index(at: age)
-            let shown = try #require((rate.index(at: ponds[beat].lifetime.lowerBound) + frame).exactly(UInt.self))
+            let start = try #require(ponds[beat]).lifetime.lowerBound
+            let shown = try #require((rate.index(at: start) + frame).exactly(UInt.self))
             let picture = try withDependencies {
                 $0.transition = transition
             } operation: {
                 try cut.reel.picture(at: Ordinal(shown))
             }
-            let stage = ponds.moment(beat, at: rate.start(of: frame)).stage
+            let stage = try #require(ponds.moment(beat, at: rate.start(of: frame))).stage
             let covered = try #require(stage.gathered(transition)).covered
             let mask = Story.Transition.Gather.pool(covered, around: point, on: .wide).mask()
             return picture.elements.contains { element in

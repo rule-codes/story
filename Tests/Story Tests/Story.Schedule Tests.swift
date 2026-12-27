@@ -8,6 +8,7 @@ import Rational
 import Story
 import Tempo
 import Testing
+import Timeline
 
 #if Sound
     import Signal
@@ -42,6 +43,52 @@ struct `Story.Schedule Tests` {
         #expect(schedule.instant(read: 3) == 3)
     }
 
+    @Test(arguments: [1, Ordinal(UInt.max)])
+    func `past the last beat a schedule has no beat, passage, stage or frame`(index: Ordinal) {
+        let schedule = Self.silent
+        #expect(schedule[0] == schedule.beats.layers[0])
+        #expect(schedule[index] == nil)
+        #expect(schedule.passage(of: index) == nil)
+        #expect(schedule.stage(index, at: 0) == nil)
+        #expect(schedule.last(index, at: Motion.Format.wide.rate) == nil)
+        #expect(schedule.said("one", line: index) == nil)
+    }
+
+    @Test(arguments: [-3..<Int.max, -3..<1, 0..<2])
+    func `a beat that says more lines than its words have says those there are`(lines: Range<Int>) {
+        let schedule = Story.Schedule<Int, Int>(
+            Story.Screenplay(tempo: Tempo.minute(60), beats: [Story.Beat("one", lines: lines, scene: 1, theme: 1)]),
+            words: Self.words,
+            voice: Story.Voice(["one": [0..<2]])
+        )
+        #expect(schedule.beats.layers[0].content.lines.layers.map(\.content.words) == [["A", "b."]])
+        #expect(schedule.said("one", line: 0) == schedule.beats.layers[0].content.lines.layers[0].lifetime)
+        #expect(schedule.said("one", line: Ordinal(UInt(Int.max))) == nil)
+    }
+
+    @Test
+    func `a hold below zero takes from the air after a beat and never from its last line`() {
+        func beats(_ hold: Rational) -> [Timeline.Layer<Story.Schedule<Int, Int>.Timed>] {
+            Story.Schedule<Int, Int>(
+                Story.Screenplay(tempo: Tempo.minute(60), beats: [Story.Beat("one", scene: 1, theme: 1, hold: hold), Story.Beat("one", scene: 2, theme: 1)]),
+                words: Self.words,
+                voice: Story.Voice(["one": [0..<2]])
+            )
+            .beats.layers
+        }
+        let held = beats(0)
+        #expect(held.map(\.lifetime) == [0..<4, 4..<8])
+        #expect(beats(0.25)[0].lifetime == 0..<5)
+        #expect(beats(-0.25)[0].lifetime == 0..<3)
+        #expect(beats(-10)[0].lifetime.upperBound == held[0].content.lines.layers[0].lifetime.upperBound)
+    }
+
+    @Test
+    func `a proof every more frames than a beat has is its first frame alone`() throws {
+        let proof = try #require(Self.silent.proofs(rate: Motion.Format.wide.rate, every: Cardinal(UInt.max))["one"])
+        #expect(proof.sheets[0].frames == [0])
+    }
+
     @Test
     func `a passage with no length has no last frame`() {
         let empty = Story.Schedule<Int, Int>(
@@ -66,11 +113,43 @@ struct `Story.Schedule Tests` {
 
     #if Sound
         @Test
+        func `a theme sounds over the beats that share it, louder and softer with their mood, and hands over to the next`() {
+            func beat(_ name: Swift.String, _ theme: `Schedule Tests`.Theme?, _ mood: Story.Mood) -> Story.Beat<Int, `Schedule Tests`.Theme> {
+                Story.Beat(name, scene: 1, theme: theme, mood: mood)
+            }
+            let schedule = Story.Schedule(
+                Story.Screenplay(
+                    tempo: Tempo.minute(60),
+                    beats: [
+                        beat("one", .box, .bright), beat("two", .box, .bright), beat("three", .box, .quiet), beat("four", .piano, .bright),
+                        beat("five", nil, .bright), beat("six", .piano, .bright),
+                    ]
+                ),
+                starts: [0, 10, 20, 30, 40, 50],
+                lines: [],
+                end: 60
+            )
+            let cues = schedule.cues([
+                .box: Story.Motif(.restarts(from: -1), duration: 100),
+                .piano: Story.Motif(.anchored(5, on: "five"), duration: 20, gain: 0.5),
+            ])
+            #expect(
+                cues == [
+                    Sound.Cue(of: .box, at: 1, from: 0, length: 19.2, rise: 0.05, fall: 0.4, gain: 1),
+                    Sound.Cue(of: .box, at: 19.8, from: 18.8, length: 10.8, rise: 0.4, fall: 1.6, gain: 0.55),
+                    Sound.Cue(of: .piano, at: 35, from: 0, length: 5.6, rise: 1.2, fall: 1.6, gain: 0.5),
+                    Sound.Cue(of: .piano, at: 50, from: 15, length: 5, rise: 1.2, fall: 1.4, gain: 0.5),
+                ]
+            )
+            #expect(schedule.cues([.piano: Story.Motif(.anchored(60, on: "none"), duration: 20)]).map(\.length) == [0, 0])
+        }
+
+        @Test
         func `tracks are ducked under the voice, each cue no longer than its motif`() throws {
-            let rate = try Rate(16_000)
+            let rate = try Rate(4000)
             let schedule = `Schedule Tests`.schedule
-            let take = try `Sound Tests`.tone(rate, seconds: 12, every: 64)
-            let track = try `Sound Tests`.stereo(try `Sound Tests`.tone(rate, seconds: 60, every: 40))
+            let take = try `Sound Tests`.tone(rate, seconds: 12, every: 16)
+            let track = try `Sound Tests`.stereo(try `Sound Tests`.tone(rate, seconds: 60, every: 10))
             let motifs: [`Schedule Tests`.Theme: Story.Motif] = [
                 .box: Story.Motif(.restarts(from: 0), duration: 60),
                 .piano: Story.Motif(.restarts(from: 0), duration: 2),

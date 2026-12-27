@@ -1,5 +1,6 @@
 public import Ordinal
 public import Rational
+import Standard_Library_Extensions
 public import Transcript
 
 extension Story {
@@ -25,22 +26,30 @@ extension Story {
 
 extension Story.Read {
 
+    static func start(_ paragraph: [Transcript.Word]) -> Rational { paragraph.first?.span.lowerBound ?? .zero }
+
+    static func end(_ paragraph: [Transcript.Word]) -> Rational { paragraph.last?.span.upperBound ?? .zero }
+
+    static func cut(_ earlier: [Transcript.Word], _ later: [Transcript.Word]) -> Rational { (end(earlier) + start(later)) * .half }
+
+    func words(of paragraph: Ordinal) -> [Transcript.Word]? {
+        Int(exactly: paragraph).flatMap { paragraphs.element(at: $0) }
+    }
+
     public func shift(of paragraph: Ordinal) -> Rational {
-        air.prefix(Int(bitPattern: paragraph)).reduce(lead) { $0 + $1 }
+        air.prefix(Swift.max(0, Int(exactly: paragraph) ?? air.count)).reduce(lead) { $0 + $1 }
     }
 
-    public func start(of paragraph: Ordinal) -> Rational {
-        paragraphs[Int(bitPattern: paragraph)].first?.span.lowerBound ?? .zero
+    public func start(of paragraph: Ordinal) -> Rational? {
+        words(of: paragraph).map(Self.start)
     }
 
-    public func end(of paragraph: Ordinal) -> Rational {
-        paragraphs[Int(bitPattern: paragraph)].last?.span.upperBound ?? start(of: paragraph)
+    public func end(of paragraph: Ordinal) -> Rational? {
+        words(of: paragraph).map(Self.end)
     }
 
     public var length: Rational {
-        guard let last = paragraphs.indices.last else { return lead }
-        let paragraph = Ordinal(UInt(last))
-        return end(of: paragraph) + shift(of: paragraph) + (air.indices.contains(last) ? air[last] : .zero)
+        Self.end(paragraphs.last ?? []) + air.prefix(paragraphs.count).reduce(lead) { $0 + $1 }
     }
 
     public func instant(_ anchor: Story.Anchor) -> Rational? {
@@ -50,28 +59,36 @@ extension Story.Read {
             return instant(marked)
         }
         guard let paragraph = anchor.paragraph else { return anchor.delay }
-        let index = Int(bitPattern: paragraph)
-        guard paragraphs.indices.contains(index) else { return nil }
+        guard let words = words(of: paragraph) else { return nil }
         guard let word = anchor.word else {
-            return (anchor.before ? start(of: paragraph) : end(of: paragraph)) + shift(of: paragraph) + anchor.delay
+            return (anchor.before ? Self.start(words) : Self.end(words)) + shift(of: paragraph) + anchor.delay
         }
         let plain = Story.Anchor.plain(word)
-        let matches = paragraphs[index].filter { Story.Anchor.plain($0.text) == plain }
-        let occurrence = Int(bitPattern: anchor.occurrence)
-        guard matches.indices.contains(occurrence) else { return nil }
-        let span = matches[occurrence].span
+        let matches = words.filter { Story.Anchor.plain($0.text) == plain }
+        guard let span = Int(exactly: anchor.occurrence).flatMap({ matches.element(at: $0) })?.span else { return nil }
         return (anchor.before ? span.lowerBound : span.upperBound) + shift(of: paragraph) + anchor.delay
     }
 
-    public func cut(before paragraph: Ordinal) -> Rational {
-        paragraph == 0 ? .zero : (end(of: paragraph.predecessor.saturating()) + start(of: paragraph)) * .half
+    public func cut(before paragraph: Ordinal) -> Rational? {
+        guard let words = words(of: paragraph) else { return nil }
+        guard let earlier = Int(exactly: paragraph).flatMap({ paragraphs.prefix(Swift.max(0, $0)).last }) else { return .zero }
+        return Self.cut(earlier, words)
     }
 
     public var laid: [(from: Rational, until: Rational?, at: Rational)] {
-        paragraphs.indices.map { index in
-            let p = Ordinal(UInt(index))
-            let until = index + 1 < paragraphs.count ? cut(before: Ordinal(UInt(index + 1))) : nil
-            return (cut(before: p), until, cut(before: p) + shift(of: p))
+        var laid: [(from: Rational, until: Rational?, at: Rational)] = []
+        laid.reserveCapacity(paragraphs.count)
+        var from: Rational = .zero
+        var shift = lead
+        var following = paragraphs[...]
+        var air = air[...]
+        for paragraph in paragraphs {
+            following = following.dropFirst()
+            let until = following.first.map { Self.cut(paragraph, $0) }
+            laid.append((from, until, from + shift))
+            from = until ?? from
+            shift += air.popFirst() ?? .zero
         }
+        return laid
     }
 }

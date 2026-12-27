@@ -62,7 +62,7 @@ struct `Read Tests` {
         let schedule = try Story.Schedule(Self.script(.start(1)), read: Self.read())
         #expect(schedule.beats.layers.map(\.lifetime.lowerBound) == [0, 12])
         #expect(schedule.beats.layers.map(\.duration) == [12, 6])
-        let moment = schedule.moment(1, at: .zero)
+        let moment = try #require(schedule.moment(1, at: .zero))
         #expect(moment.at(Room.Turn.sits) == 2.5)
         #expect(moment.framings.last == Story.Framing.Cue(at: 2.5, framing: .on(Picture.Plane.Point<2>([10, 20]), zoom: 2), span: 4))
         #expect(moment.shots { _ in Picture.Plane.Point<2>([0, 0]) }.last?.span == 4)
@@ -74,6 +74,16 @@ struct `Read Tests` {
     func `an anchor the read does not have, or a beat out of order, is refused`() throws {
         #expect(throws: Story.Read.Error.missing(["two: \"liep\" (3) in paragraph 1"])) {
             try Story.Schedule(Self.script(.after("liep", in: 1, occurrence: 2)), read: Self.read())
+        }
+        let unanchored = Story.Screenplay<Story.Scene, Theme>(tempo: Tempo.minute(72)) {
+            Story.Act("all") {
+                Story.Beat("one", in: Room()) {
+                    Story.Line(.enters)
+                }
+            }
+        }
+        #expect(throws: Story.Read.Error.missing(["one: no anchor", "one: no anchor"])) {
+            try Story.Schedule(unanchored, read: Self.read())
         }
         #expect(throws: Story.Read.Error.order("two")) {
             try Story.Schedule(Self.script(.film(-1)), read: Self.read())

@@ -1,4 +1,5 @@
 public import Rational
+import Standard_Library_Extensions
 
 extension Story.Title {
     public enum Showing: Sendable {
@@ -28,8 +29,8 @@ extension Story.Title.Showing {
 
         case .said(let from, let until, let span):
             let lines = stage.lines
-            let start = from.map { lines.indices.contains($0) ? lines[$0].lowerBound : nil }
-            let end = until.flatMap { lines.indices.contains($0) ? lines[$0].lowerBound : nil }
+            let start = from.map { lines.element(at: $0)?.lowerBound }
+            let end = until.flatMap { lines.element(at: $0)?.lowerBound }
             if case .some(.none) = start { return 0 }
             let come = start.flatMap { $0 }.map { t >= $0 ? (span > 0 ? Double(t - $0) / Double(span) : 1) : 0 } ?? 1
             let gone = end.map { t < $0 ? (span > 0 ? Double($0 - t) / Double(span) : 1) : 0 } ?? 1
