@@ -11,9 +11,11 @@ extension Story.Schedule.Passage where Scene == Story.Scene {
         var turns: [Story.Moment.Turn] = []
         var framings: [Story.Framing.Cue] = []
         var cut = false
-        for (beat, timed) in zip(beats.indices, beats) {
+        let beats = beats
+        for beat in beats.indices {
+            let timed = beats[beat]
             if let opening = timed.content.beat.scene.opening {
-                if beat == beats.startIndex {
+                if beat == first {
                     framings.append(Story.Framing.Cue(at: 0, framing: opening))
                 } else if beat <= position {
                     framings = [Story.Framing.Cue(at: timed.lifetime.lowerBound - origin, framing: opening)]
@@ -46,7 +48,7 @@ extension Story.Schedule.Passage where Scene == Story.Scene {
 
     func before(at rate: Rate) -> (passage: Self, age: Rational)? {
         guard !shown.content.beat.continues, let coming, coming.content.beat.leaves == .washes,
-            let passage = previous, let age = passage.last(at: rate)
+            let passage = previous, let age = Story.Schedule<Scene, Theme>.last(of: passage.shown.lifetime, at: rate)
         else { return nil }
         return (passage, age)
     }
@@ -54,7 +56,7 @@ extension Story.Schedule.Passage where Scene == Story.Scene {
     func subtitled(_ subtitle: Titling.Subtitle, at clock: Rational) -> Titling.Subtitle.Moment {
         let start = shown.lifetime.lowerBound
         let rests = shown.content.beat.rests
-        let times = Story.Stage.cues(shown.content.lines.layers.map { $0.shifted(by: -start).lifetime })
+        let times = Story.Stage.cues(shown.content.lines.layers.map { Story.Spans.from($0.lifetime.lowerBound - start, to: $0.lifetime.upperBound - start) })
         let exit: Story.Transition.Way = last == position ? closing.content.beat.leaves : .drains
         let ink = rests ? 1 : Story.Stage(clock: .at(clock), length: shown.lifetime.upperBound - start, exit: exit).words
         return Titling.Subtitle.Moment(

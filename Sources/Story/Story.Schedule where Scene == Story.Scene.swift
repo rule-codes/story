@@ -141,8 +141,12 @@ extension Story.Schedule where Scene == Story.Scene {
     }
 
     public func turned(by way: Story.Transition.Way) -> [Rational] {
-        zip(beats.layers, beats.layers.dropFirst()).compactMap { coming, beat in
-            !beat.content.beat.continues && coming.content.beat.leaves == way ? beat.lifetime.lowerBound : nil
+        var turned: [Rational] = []
+        var coming: Story.Transition.Way?
+        for timed in beats.layers {
+            if coming == way, !timed.content.beat.continues { turned.append(timed.lifetime.lowerBound) }
+            coming = timed.content.beat.leaves
         }
+        return turned
     }
 }

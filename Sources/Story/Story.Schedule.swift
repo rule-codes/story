@@ -31,7 +31,8 @@ extension Story.Schedule {
     public var length: Rational { beats.span?.upperBound ?? .zero }
 
     public subscript(index: Ordinal) -> Timeline.Layer<Timed>? {
-        passage(at: index)?.shown
+        guard let position = Int(exactly: index), position < beats.layers.count else { return nil }
+        return beats.layers[position]
     }
 
     public func index(of name: Swift.String) -> Ordinal? {
@@ -139,7 +140,13 @@ extension Story.Schedule {
     }
 
     public func last(_ index: Ordinal, at rate: Rate) -> Rational? {
-        passage(at: index)?.last(at: rate)
+        guard let position = Int(exactly: index), position < beats.layers.count else { return nil }
+        return Self.last(of: beats.layers[position].lifetime, at: rate)
+    }
+
+    static func last(of shown: Range<Rational>, at rate: Rate) -> Rational? {
+        let frames = rate.index(at: shown.upperBound) - rate.index(at: shown.lowerBound)
+        return frames > .zero ? rate.start(of: frames - .one) : nil
     }
 
     public func proofs(rate: Rate, every step: Cardinal = 18) -> [Swift.String: Motion.Reel<Swift.String>.Proof] {
@@ -163,8 +170,9 @@ extension Story.Schedule {
         guard let position = Int(exactly: line) else { return nil }
         for timed in beats.layers where timed.content.beat.words == key {
             let first = Swift.max(0, timed.content.beat.lines?.lowerBound ?? 0)
-            guard position >= first else { continue }
-            if let line = timed.content.lines.layers.dropFirst(Swift.max(0, position - first)).first { return line.lifetime }
+            let lines = timed.content.lines.layers
+            guard position >= first, position - first < lines.count else { continue }
+            return lines[position - first].lifetime
         }
         return nil
     }

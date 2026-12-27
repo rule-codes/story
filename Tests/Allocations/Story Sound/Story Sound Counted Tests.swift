@@ -5,6 +5,7 @@
     import Signal
     import Story
     import Story_Sound
+    import Tempo
     import Testing
     import Transcript
 
@@ -23,6 +24,21 @@
                     Issue.record(error)
                 }
             }
+        }
+
+        // CEILING: The cues, the run of beats that share a theme, and the cues as they are cut to their motifs.
+        @Test
+        func `Story cues of a theme that two beats share`() throws {
+            let one: Rational = 1
+            let beats = ["a", "b"].map { Story.Beat<Int, Int>($0, scene: 1, theme: 1) }
+            let schedule = Story.Schedule<Int, Int>(
+                Story.Screenplay(tempo: try Tempo(minute: 60), beats: beats),
+                starts: [0, 4],
+                lines: [],
+                end: 8
+            )
+            let motifs = [1: Story.Motif(.restarts(from: one), duration: 60)]
+            Self.record("Story.Schedule.cues(_:)", expected: 12) { Benchmark.consume(schedule.cues(motifs)) }
         }
     }
 #endif
