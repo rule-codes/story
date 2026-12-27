@@ -26,8 +26,8 @@
             return try Signal(rate: try Rate(48_000), channels: [(0..<count).map { $0 % 48 < 24 ? amplitude : -amplitude }])
         }
 
-        static func temporary(_ name: Swift.String) -> Swift.String {
-            "/tmp/story-command-tests-\(name)"
+        static func temporary(_ name: Swift.String) throws -> Swift.String {
+            Swift.String(try File.Path.Temporary.directory / "story-command-tests-\(name)")
         }
 
         static func write(_ bytes: [Byte], _ path: Swift.String) throws {
@@ -40,12 +40,12 @@
 
         @Test
         func `the words heard are read from their file, and a file that is not there is none`() throws {
-            let missing = try Path(validating: Self.temporary("missing.json"))
+            let missing = try Path(validating: try Self.temporary("missing.json"))
             #expect(try Story.Command.heard(missing) == nil)
-            let kept = Self.temporary("read.json")
+            let kept = try Self.temporary("read.json")
             try Self.write(Self.heard.json, kept)
             #expect(try Story.Command.heard(try Path(validating: kept))?.transcript.words.map(\.text) == ["A", "b."])
-            let broken = Self.temporary("broken.json")
+            let broken = try Self.temporary("broken.json")
             try Self.write([], broken)
             #expect(throws: Story.Command.Error.self) { try Story.Command.heard(try Path(validating: broken)) }
         }
@@ -156,14 +156,16 @@
         func `the command hears a take once, into the file it is asked to`() async throws {
             let film = `Story.Film Tests`.Tale()
             let hearing = Story.Command.Hearing { _, _ in Transcript([]) }
-            let kept = Self.temporary("kept.json")
+            let kept = try Self.temporary("kept.json")
             try Self.write(Self.heard.json, kept)
             try await film.heard(Film::Film.Command.Request(), by: hearing)
-            try await film.heard(Film::Film.Command.Request(settings: ["heard=\(kept)", "voice=\(Self.temporary("take.wav"))"]), by: hearing)
+            let take = try Self.temporary("take.wav")
+            try await film.heard(Film::Film.Command.Request(settings: ["heard=\(kept)", "voice=\(take)"]), by: hearing)
             #expect(try Story.Command.heard(try Path(validating: kept))?.transcript.words.count == 2)
+            let unheard = try Self.temporary("unheard.json")
             await #expect(throws: Story.Command.Error.self) {
                 try await film.heard(
-                    Film::Film.Command.Request(settings: ["heard=\(Self.temporary("unheard.json"))", "voice=\(Self.temporary("take.wav"))"]),
+                    Film::Film.Command.Request(settings: ["heard=\(unheard)", "voice=\(take)"]),
                     by: hearing
                 )
             }
@@ -175,11 +177,12 @@
 
         static func face() throws -> (directory: Swift.String, name: Swift.String) {
             let name = "story-command-tests.ttf"
+            let directory = Swift.String(try File.Path.Temporary.directory)
             try Self.write(
                 try ISO.`14496`.`22`.FontSubsetter(fontFile: `Story.Film Tests`.face).subset(characters: ["A", "b"]),
-                "/tmp/\(name)"
+                Swift.String(try File.Path.Temporary.directory / "\(name)")
             )
-            return ("/tmp", name)
+            return (directory, name)
         }
 
         @Test
@@ -203,11 +206,13 @@
         func `a command's sound fails on a take it cannot read`() async throws {
             let film = `Story.Film Tests`.Tale()
             let face = try Self.face()
-            let kept = Self.temporary("sound.json")
+            let kept = try Self.temporary("sound.json")
             try Self.write(Self.heard.json, kept)
             let sounding = film.sound({ _, rate, _ throws(Signal<Float>.Error) in try Self.played(0, rate) })
+            let take = try Self.temporary("take.wav")
+            let track = try Self.temporary("track.wav")
             for settings in [
-                ["fonts=\(face.directory)", "heard=\(kept)", "voice=\(Self.temporary("take.wav"))", "tracks=\(Self.temporary("track.wav"))"],
+                ["fonts=\(face.directory)", "heard=\(kept)", "voice=\(take)", "tracks=\(track)"],
                 ["fonts=\(face.directory)"],
             ] {
                 let cut = try film.command(
@@ -264,7 +269,7 @@
             struct Enough: Swift.Error {}
             let film = `Story.Film Tests`.Tale()
             let face = try Self.face()
-            let take = Self.temporary("told-\(uncached).wav")
+            let take = try Self.temporary("told-\(uncached).wav")
             try Self.signal(0.2, seconds: 1).write(to: try Path(validating: take))
             // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await.
             let asked = Mutex<[Story.Command.Caching]>([])
