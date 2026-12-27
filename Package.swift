@@ -139,6 +139,7 @@ let package = Package(
                 .product(name: "Transcript Heard", package: "transcript-heard"),
                 .product(name: "Typesetting", package: "typesetting"),
                 .product(name: "Typesetting File", package: "typesetting"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(
