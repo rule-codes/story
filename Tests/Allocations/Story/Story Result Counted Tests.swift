@@ -89,8 +89,8 @@
 
         // CEILING: The one allocation is the array of the one act the screenplay holds.
         @Test
-        func `Story screenplay of beats holds its act`() {
-            let tempo = Tempo.minute(60)
+        func `Story screenplay of beats holds its act`() throws(Rate.Error) {
+            let tempo = try Tempo(minute: 60)
             let beats = [Story.Beat<Int, Int>("a", scene: 1, theme: 1)]
             Self.record("Story.Screenplay.init(tempo:beats:)", expected: 1) {
                 Benchmark.consume(Story.Screenplay<Int, Int>(tempo: tempo, beats: beats))
@@ -101,10 +101,10 @@
         // over these generic types allocates for the elements it reads. With words, the key's lines and
         // words are read from its text as well.
         @Test
-        func `Story schedules hold their beats and lines`() {
+        func `Story schedules hold their beats and lines`() throws(Rate.Error) {
             let one: Rational = 1
             let beat = Story.Beat<Int, Int>("a", scene: 1, theme: 1)
-            let screenplay = Story.Screenplay<Int, Int>(tempo: Tempo.minute(60), beats: [beat])
+            let screenplay = Story.Screenplay<Int, Int>(tempo: try Tempo(minute: 60), beats: [beat])
             let words = Story.Words(IETF.RFC.`5646`.Tag.aa, ["a": "a"])
             let voice = Story.Voice<Swift.String>(["a": [one..<one]])
             let starts = [one]
