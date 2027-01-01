@@ -15,6 +15,7 @@
     import Story_Command
     import Story_Sound
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Titling
     import Transcript
@@ -201,7 +202,7 @@
             #expect(broke(await thrown { () async throws(Story.Command.Error) in _ = try await failing.effects?(told) }))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a hearing gives what it hears, and its failure as one of hearing`() async throws {
             struct Deaf: Swift.Error {}
             let sound = try Self.signal(0, seconds: 1)
@@ -220,7 +221,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the command hears a take once, into the file it is asked to`() async throws {
             let film = `Story.Film Tests`.Tale()
             let hearing = Story.Command.Hearing { _, _ in Transcript([]) }
@@ -270,7 +271,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a command's sound fails on a take it cannot read`() async throws {
             let film = `Story.Film Tests`.Tale()
             let face = try Self.face()
@@ -332,7 +333,7 @@
             #expect(asked.withLock { $0 } == [caching])
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+        @Test(.hang, arguments: [false, true])
         func `a command tells its sound closures whether the run keeps what it plays`(_ uncached: Bool) async throws {
             struct Enough: Swift.Error {}
             let film = `Story.Film Tests`.Tale()

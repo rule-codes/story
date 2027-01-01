@@ -4,6 +4,7 @@ import IETF_RFC_5646
 import Ordinal
 import Picture
 import Rational
+import Standard_Library_Extensions_Test_Support
 import Story
 import Testing
 
@@ -187,7 +188,7 @@ struct `Place Tests` {
         #expect(try room.making(over: []).picture(Picture.Kept()) == Room.expected(seconds: -1, enters: .infinity, width: 1920))
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `frames drawn at once on several threads each see only their own inputs`() async {
         let room = Room()
         let wrong = await withTaskGroup(of: Bool.self) { group in

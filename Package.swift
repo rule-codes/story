@@ -195,6 +195,7 @@ let package = Package(
                 .product(name: "Transcript", package: "transcript"),
                 .product(name: "Transcript Heard", package: "transcript-heard"),
                 .product(name: "Vector", package: "vector"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],
