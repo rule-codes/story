@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "Story Sound", targets: ["Story Sound"]),
         .library(name: "Story Command", targets: ["Story Command"]),
         .library(name: "Story Transcript Dictation", targets: ["Story Transcript Dictation"]),
+        .library(name: "Story Test Support", targets: ["Story Test Support"]),
     ],
     traits: [
         .trait(name: "Watercolor", description: "Story Watercolor: a beat painted in swift-watercolor, running in wet and sinking back into the paper"),
@@ -154,10 +155,20 @@ let package = Package(
                 .product(name: "Transcript Dictation Speech", package: "transcript-dictation", condition: .when(traits: ["TranscriptDictation"])),
             ]
         ),
+        .target(
+            name: "Story Test Support",
+            dependencies: [
+                .target(name: "Story"),
+                .target(name: "Story Watercolor"),
+                .product(name: "Picture Test Support", package: "picture"),
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "Story Tests",
             dependencies: [
                 .target(name: "Story"),
+                .target(name: "Story Test Support"),
                 .target(name: "Story Command"),
                 .target(name: "Story Sound"),
                 .target(name: "Story Watercolor"),
