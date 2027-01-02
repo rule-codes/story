@@ -1,31 +1,31 @@
 [
   {
     "place": "Sources/Story Watercolor/__DependencyValues.swift medium call",
-    "digest": "4365d67c756eeca1-83f7d44cc2a65543",
+    "digest": "fc28c49c49e748fc-4b1d05cba1c0ad83",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Painting.Medium.liveValue` is a medium of two colours: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story Watercolor/__DependencyValues.swift medium call",
-    "digest": "c16c01b043b89656-83f7d44cc2a65543",
+    "digest": "a794bd4d8c97c904-4b1d05cba1c0ad83",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Painting.Medium.liveValue` is a medium of two colours: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story Watercolor/__DependencyValues.swift setDown call",
-    "digest": "23a18b1765ef60e9-f5768ae23c34d980",
+    "digest": "b12728d2dd5387fe-4582bc9721012403",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Painting.Down.liveValue` is false: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story Watercolor/__DependencyValues.swift setDown call",
-    "digest": "b235952ed4368986-f5768ae23c34d980",
+    "digest": "c86eb72647e6f79a-4582bc9721012403",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Painting.Down.liveValue` is false: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage where Scene == Story.Scene.swift Story.Schedule.Passage.subtitled unrun",
@@ -36,80 +36,59 @@
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage.swift beats index",
-    "digest": "3455d750ea71098c-9588910088ce75c9",
+    "digest": "3455d750ea71098c-51a3b664169bfda6",
     "claim": "safe",
     "reason": "`init?(_:at:)`, the only code that writes the four stored values, gives nothing unless `position >= 0, position < layers.count`; its loops lower `first` only while `first > 0` and raise `last` only while `last + 1 < layers.count`. So `first` and `last` are indices of `layers`, which is a `let`.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage.swift beats range",
-    "digest": "671ba470e40ad81b-9588910088ce75c9",
+    "digest": "671ba470e40ad81b-51a3b664169bfda6",
     "claim": "safe",
     "reason": "`init?(_:at:)`, the only code that writes the four stored values, gives nothing unless `position >= 0, position < layers.count`; its loops lower `first` only while `first > 0` and raise `last` only while `last + 1 < layers.count`. Both start at `position`, so `first` is never above `last`.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage.swift closing index",
-    "digest": "e365741ae96c6036-b10de7348ea29c7d",
+    "digest": "e365741ae96c6036-ce284b28b2206c1c",
     "claim": "safe",
     "reason": "`init?(_:at:)`, the only code that writes the four stored values, gives nothing unless `position >= 0, position < layers.count`; its loops lower `first` only while `first > 0` and raise `last` only while `last + 1 < layers.count`. So `last` is an index of `layers`, which is a `let`.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage.swift coming index",
-    "digest": "ea32f0d5424af424-d89620d758c54ff5",
+    "digest": "ea32f0d5424af424-207c419171026372",
     "claim": "safe",
     "reason": "It is read only where `first > 0`. `init?(_:at:)`, the only code that writes the four stored values, gives nothing unless `position >= 0, position < layers.count`; its loops lower `first` only while `first > 0` and raise `last` only while `last + 1 < layers.count`. So `first - 1` is an index of `layers`.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage.swift init index",
-    "digest": "b2753f8fc3a91cce-d3092ad48a1477e2",
+    "digest": "b2753f8fc3a91cce-4b64610519ca59d9",
     "claim": "safe",
     "reason": "`first` starts at `position`, which the guard above holds inside `layers`, and the loop reads and lowers it only while `first > 0`.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage.swift opening index",
-    "digest": "7c38e53a2c41d79c-d89620d758c54ff5",
+    "digest": "7c38e53a2c41d79c-207c419171026372",
     "claim": "safe",
     "reason": "`init?(_:at:)`, the only code that writes the four stored values, gives nothing unless `position >= 0, position < layers.count`; its loops lower `first` only while `first > 0` and raise `last` only while `last + 1 < layers.count`. So `first` is an index of `layers`, which is a `let`.",
-    "writer": 9626
-  },
-  {
-    "place": "Sources/Story/Story.Schedule.Passage.swift range range",
-    "digest": "9c3cce3296ae4e23-54f6277039b431c1",
-    "claim": "safe",
-    "reason": "The upper bound is `Swift.max(start, …)`, so it is never below the lower bound `start`; both are Ordinals, which have one order.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.Passage.swift shown index",
-    "digest": "0ec2fb6dbc3c1a54-0ad71b872cd35a2c",
+    "digest": "0ec2fb6dbc3c1a54-5a3b0baa4856b629",
     "claim": "safe",
     "reason": "`init?(_:at:)`, the only code that writes the four stored values, gives nothing unless `position >= 0, position < layers.count`; its loops lower `first` only while `first > 0` and raise `last` only while `last + 1 < layers.count`. So `position` is an index of `layers`, which is a `let`.",
-    "writer": 9626
-  },
-  {
-    "place": "Sources/Story/Story.Schedule.swift proofs precondition",
-    "digest": "5369b63e80d81c34-85c7db3bfbeb3b9e",
-    "claim": "safe",
-    "reason": "The step is `Swift.max(1, …)`, so it is never zero.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Schedule.swift said index",
-    "digest": "d359f0c6f8adb62e-b5a29cb9ff4299b3",
+    "digest": "47d06c12e03425d5-88965c5a1058725b",
     "claim": "safe",
     "reason": "The guard on the line above asks `position >= first, position - first < lines.count`, so `position - first` is an index of `lines`.",
-    "writer": 9626
-  },
-  {
-    "place": "Sources/Story/Story.Spans.swift from range",
-    "digest": "636a6d81fb2e827e-c65dc50700e7918f",
-    "claim": "safe",
-    "reason": "The upper bound is `Swift.max(start, end)`, so it is never below the lower bound `start`; a Rational is a number, and any two of them have an order.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/Story.Transition.Wash.swift Story.Transition.Wash.strays comparison",
@@ -120,114 +99,114 @@
   },
   {
     "place": "Sources/Story/__DependencyValues.swift camera call",
-    "digest": "1fcf7c8ddf5412cb-41e382c9120c1ce4",
+    "digest": "cca6165a309b6369-17a787c017cd3027",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Camera.Key.liveValue` is the constant `live`, a camera on the wide rig: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift camera call",
-    "digest": "fd5c466722f184f8-41e382c9120c1ce4",
+    "digest": "eec2d129c5554c1b-17a787c017cd3027",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Camera.Key.liveValue` is the constant `live`, a camera on the wide rig: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift font call",
-    "digest": "508e45f483833d69-e28f4834be23c434",
+    "digest": "30d7d9e65fa8fdf8-d6712062208819af",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Font.Key.liveValue` is nil: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift font call",
-    "digest": "79e4bbcb0472a41b-e28f4834be23c434",
+    "digest": "29ce823717aa263b-d6712062208819af",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Font.Key.liveValue` is nil: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift format call",
-    "digest": "1869b4b42c8f3872-1c2ff99b16ffde2d",
+    "digest": "e60408e708f3d4f9-ac602edbebd33855",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Motion.Format.Key.liveValue` is the constant `.wide`: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift format call",
-    "digest": "50047aa3c8950961-1c2ff99b16ffde2d",
+    "digest": "71f88fd1a92e2f1f-ac602edbebd33855",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Motion.Format.Key.liveValue` is the constant `.wide`: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift gather call",
-    "digest": "ad0335c75f194416-e926c702ab3c0c1b",
+    "digest": "75886b90ff455b4c-02400ef0e62d82b3",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Transition.Gather.Points.Key.liveValue` is `.init()`, points that name nothing: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift gather call",
-    "digest": "bf460ce3c41a3e07-e926c702ab3c0c1b",
+    "digest": "d7ed4ffa659d17a8-02400ef0e62d82b3",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Transition.Gather.Points.Key.liveValue` is `.init()`, points that name nothing: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift lettering call",
-    "digest": "21b99212e68bbe9e-46e15ed51b2c9bec",
+    "digest": "8f65a205a04ffbdd-9b1b83f4842c5f8b",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Transition.Gather.Lettering.liveValue` is an empty array: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift lettering call",
-    "digest": "68a380ad6a8bd6e0-46e15ed51b2c9bec",
+    "digest": "72786fa65d83a7e9-9b1b83f4842c5f8b",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Transition.Gather.Lettering.liveValue` is an empty array: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift moment call",
-    "digest": "26c74d21a9442c00-efe414e8491aa988",
+    "digest": "8cbe2385da0c62e0-52be2837bc65648f",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Moment.Key.liveValue` is the constant `.still`: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift moment call",
-    "digest": "fd522ea768edfaf4-efe414e8491aa988",
+    "digest": "8bce51813b58513c-52be2837bc65648f",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Moment.Key.liveValue` is the constant `.still`: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift stage call",
-    "digest": "1286d1862c8e4052-f60fe2f13d4fa31c",
+    "digest": "8279dbdc7cbe031d-07da3b167db12966",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Stage.Key.liveValue` is `.still`, a stage with a still clock: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift stage call",
-    "digest": "695967ef40fe3b4a-f60fe2f13d4fa31c",
+    "digest": "1ec4baac6ccf99b3-07da3b167db12966",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Stage.Key.liveValue` is `.still`, a stage with a still clock: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift transition call",
-    "digest": "0a13650c67929397-6a1fb1fd27701184",
+    "digest": "d3defe6d06a7ce19-cd3f45c5f98342c3",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Transition.Key.liveValue` is the constant `.page`: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   },
   {
     "place": "Sources/Story/__DependencyValues.swift transition call",
-    "digest": "c7c392f6897c4c1f-6a1fb1fd27701184",
+    "digest": "76302b406dee392d-cd3f45c5f98342c3",
     "claim": "safe",
     "reason": "The call below stops only where the live value of a key reads that same key in the same task. `Story.Transition.Key.liveValue` is the constant `.page`: making it reads no key.",
-    "writer": 9626
+    "writer": 11728
   }
 ]
