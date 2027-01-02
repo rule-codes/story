@@ -51,4 +51,6 @@
             wet(Watercolor.Wet.Wash(drops, seed: seed, sink: sink))
         }
     }
+
+    extension Story.Painting.Washed: Swift.Sendable where Content: Swift.Sendable {}
 #endif

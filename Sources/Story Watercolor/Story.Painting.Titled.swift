@@ -39,4 +39,7 @@
             Story.Painting.Titled(self, title: title, ink: ink)
         }
     }
+
+    extension Story.Painting.Titled: Swift.Equatable where Base: Swift.Equatable {}
+    extension Story.Painting.Titled: Swift.Hashable where Base: Swift.Hashable {}
 #endif

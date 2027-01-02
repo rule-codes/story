@@ -36,4 +36,7 @@
             Story.Painting.Undrawn(self)
         }
     }
+
+    extension Story.Painting.Undrawn: Swift.Equatable where Base: Swift.Equatable {}
+    extension Story.Painting.Undrawn: Swift.Hashable where Base: Swift.Hashable {}
 #endif
