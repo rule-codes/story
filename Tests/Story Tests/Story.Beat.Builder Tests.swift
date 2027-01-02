@@ -35,6 +35,7 @@ struct `Story.Beat.Builder Tests` {
         let plain = Self.beat("one")
         #expect(plain.mood(.quiet).mood == .quiet && plain.mood == .warm)
         #expect(plain.resting().rests && !plain.rests)
+        #expect(plain.subtitled && !plain.unsubtitled().subtitled)
         #expect(plain.saying(1..<3).lines == 1..<3 && plain.lines == nil)
         #expect(plain.mood(.quiet).words == plain.words)
     }

@@ -65,7 +65,8 @@ extension Story.Schedule where Scene == Story.Scene {
             return Timeline.Layer(
                 Film::Film.Cut<Swift.String>.Drawing(keeping: timed.content.beat.name) { () throws(Typesetting.Error) in
                     func subtitles(_ passage: Passage) throws(Typesetting.Error) -> Titling.Subtitle {
-                        try Titling.Subtitle(passage.shown.content.lines.layers.map(\.content.words), at: place, style: style)
+                        let said = passage.shown.content
+                        return try Titling.Subtitle(said.beat.subtitled ? said.lines.layers.map({ $0.content.words }) : [], at: place, style: style)
                     }
                     let subtitle = try subtitles(passage)
                     let scene = timed.content.beat.scene
@@ -137,7 +138,7 @@ extension Story.Schedule where Scene == Story.Scene {
     }
 
     public func happened(_ what: some Hashable & Sendable, in name: Swift.String) -> [Rational] {
-        events(in: name).filter { $0.names(what) }.map(\.at)
+        events(in: name).filter { $0.names(what) }.map({ $0.at })
     }
 
     public func turned(by way: Story.Transition.Way) -> [Rational] {

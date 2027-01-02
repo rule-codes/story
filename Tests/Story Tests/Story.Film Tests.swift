@@ -158,6 +158,15 @@ struct `Story.Film Tests` {
     }
 
     @Test
+    func `a beat without subtitles shows none of its words, and those of the one before wash out`() throws {
+        let beat = Story.Beat<Story.Scene, Int>("two", in: `Place Tests`.Road())
+        let middle = { (shown: Range<Rational>) in (shown.lowerBound + shown.upperBound) * .half }
+        #expect(try Self.frame(beat, at: middle) != Picture([]))
+        #expect(try Self.frame(beat.unsubtitled(), at: middle) == Picture([]))
+        #expect(try Self.frame(beat.unsubtitled(), at: { $0.lowerBound + 0.1 }) != Picture([]))
+    }
+
+    @Test
     func `only a film told as it is read has a read, and its schedule comes from it`() throws {
         #expect(try Tale().read([Self.paragraph]) == nil)
         #expect(try Tale().schedule(read: [Self.paragraph]) == nil)
